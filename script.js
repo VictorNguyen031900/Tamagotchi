@@ -31,6 +31,7 @@ const feedBtn = document.getElementById('feedBtn');
 const playBtn = document.getElementById('playBtn');
 const sleepBtn = document.getElementById('sleepBtn');
 const cleanBtn = document.getElementById('cleanBtn');
+const resetBtn = document.getElementById('resetBtn');
 
 // Initialize game
 function initGame() {
@@ -76,8 +77,9 @@ function initGame() {
         petButtons[0].classList.add('active');
     }
     
-    // Set up restart button event listener
+    // Set up restart buttons event listeners (modal "Restart Game" + always-available "Restart")
     restartBtn.addEventListener('click', restartGame);
+    resetBtn.addEventListener('click', restartGame);
 }
 
 // Update all stats
