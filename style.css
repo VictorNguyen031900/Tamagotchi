@@ -129,7 +129,9 @@ body {
 }
 
 .stat label {
-    min-width: 60px;
+    /* Fixed width for every stat, so all four bars start and end aligned */
+    width: 72px;
+    flex-shrink: 0;
     color: #3d4b2c;
     letter-spacing: 0.5px;
 }
