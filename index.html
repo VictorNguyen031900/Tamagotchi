@@ -55,8 +55,10 @@
                 <button class="action-btn" id="playBtn">Play</button>
                 <button class="action-btn" id="sleepBtn">Sleep</button>
                 <button class="action-btn" id="cleanBtn">Clean</button>
-                <button class="reset-btn" id="resetBtn" title="Restart game">RST</button>
             </div>
+
+            <!-- Discreet reset key tucked into the shell corner -->
+            <button class="reset-btn" id="resetBtn" title="Restart game" aria-label="Restart game">RST</button>
         </div>
 
         <div class="pet-selector">
@@ -75,6 +77,18 @@
         </div>
 
         <p class="game-info">Click on the pet to interact with it!</p>
+    </div>
+
+    <!-- Confirmation dialog shown before an anytime restart -->
+    <div id="confirmResetModal" class="modal">
+        <div class="modal-content">
+            <h2>Restart?</h2>
+            <p>This starts a new game and erases your current pet's progress.</p>
+            <div class="modal-actions">
+                <button id="cancelResetBtn" class="action-btn">Cancel</button>
+                <button id="confirmResetBtn" class="action-btn">Yes, Restart</button>
+            </div>
+        </div>
     </div>
 
     <!-- Game over dialog (styled like a little device face) -->

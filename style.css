@@ -214,27 +214,33 @@ body {
 #sleepBtn::before { background: #a99bd1; }
 #cleanBtn::before { background: #8fc98f; }
 
+/* Discreet reset key tucked into a shell corner */
 .reset-btn {
-    width: 46px;
-    padding: 10px 0;
+    position: absolute;
+    left: 20px;
+    bottom: 16px;
+    width: 30px;
+    padding: 4px 0;
     border: none;
-    border-radius: 20px;
+    border-radius: 12px;
     cursor: pointer;
     font-family: inherit;
-    font-size: 8px;
+    font-size: 6px;
     color: #ffffff;
     letter-spacing: 0.5px;
-    background: linear-gradient(#a7aeb9, #8b93a1);
-    box-shadow: 0 2px 0 #6f7684,
-                inset 0 1px 2px rgba(255, 255, 255, 0.3);
-    transition: transform 0.08s ease;
+    background: linear-gradient(#b9c0cc, #9aa2b0);
+    opacity: 0.45;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25);
+    transition: opacity 0.15s ease, transform 0.08s ease;
 }
 
 .reset-btn:hover {
-    background: linear-gradient(#b0b7c2, #929aa8);
+    opacity: 1;
+    background: linear-gradient(#c3cad6, #a3abba);
 }
 
 .reset-btn:active {
+    opacity: 1;
     transform: translateY(1px);
 }
 
@@ -353,4 +359,27 @@ body {
 .modal-content .action-btn {
     padding: 14px 18px;
     font-size: 9px;
+}
+
+/* Confirmation dialog */
+.modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#cancelResetBtn {
+    background: linear-gradient(#b9c0cc, #9aa2b0);
+    color: #ffffff;
+    box-shadow: 0 2px 0 #6f7684,
+                inset 0 1px 2px rgba(255, 255, 255, 0.3);
+}
+
+#cancelResetBtn:hover {
+    background: linear-gradient(#c3cad6, #a3abba);
+}
+
+#confirmResetBtn::before {
+    background: #8fc98f; /* green dot = go ahead */
 }

@@ -32,6 +32,9 @@ const playBtn = document.getElementById('playBtn');
 const sleepBtn = document.getElementById('sleepBtn');
 const cleanBtn = document.getElementById('cleanBtn');
 const resetBtn = document.getElementById('resetBtn');
+const confirmResetModal = document.getElementById('confirmResetModal');
+const cancelResetBtn = document.getElementById('cancelResetBtn');
+const confirmResetBtn = document.getElementById('confirmResetBtn');
 
 // Initialize game
 function initGame() {
@@ -77,9 +80,24 @@ function initGame() {
         petButtons[0].classList.add('active');
     }
     
-    // Set up restart buttons event listeners (modal "Restart Game" + always-available "Restart")
+    // Set up restart buttons event listeners (modal "Restart Game" + anytime-restart confirmation)
     restartBtn.addEventListener('click', restartGame);
-    resetBtn.addEventListener('click', restartGame);
+    resetBtn.addEventListener('click', showConfirmReset);
+
+    // Restart confirmation dialog: cancel, confirm, backdrop click, or Escape all close it
+    cancelResetBtn.addEventListener('click', hideConfirmReset);
+    confirmResetBtn.addEventListener('click', () => {
+        hideConfirmReset();
+        restartGame();
+    });
+    confirmResetModal.addEventListener('click', e => {
+        if (e.target === confirmResetModal) hideConfirmReset();
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && confirmResetModal.style.display === 'flex') {
+            hideConfirmReset();
+        }
+    });
 }
 
 // Update all stats
@@ -157,11 +175,21 @@ function updatePetSprite() {
 // Show game over modal
 function showGameOverModal() {
     gameOverModal.style.display = 'flex';
+    hideConfirmReset(); // a pending restart confirmation never overlaps with death
 }
 
 // Hide game over modal
 function hideGameOverModal() {
     gameOverModal.style.display = 'none';
+}
+
+// Show / hide the anytime-restart confirmation dialog
+function showConfirmReset() {
+    confirmResetModal.style.display = 'flex';
+}
+
+function hideConfirmReset() {
+    confirmResetModal.style.display = 'none';
 }
 
 // Restart game
