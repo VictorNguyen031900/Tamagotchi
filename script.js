@@ -1,0 +1,315 @@
+// Game state
+let gameState = {
+    hunger: 100,
+    happiness: 100,
+    health: 100,
+    energy: 100,
+    isAlive: true,
+    lastUpdate: Date.now(),
+    currentPet: 'pet1',
+    currentAction: 'idle',
+    actionTimer: null
+};
+
+// DOM elements
+const hungerBar = document.getElementById('hungerBar');
+const happinessBar = document.getElementById('happinessBar');
+const healthBar = document.getElementById('healthBar');
+const energyBar = document.getElementById('energyBar');
+const hungerValue = document.getElementById('hungerValue');
+const happinessValue = document.getElementById('happinessValue');
+const healthValue = document.getElementById('healthValue');
+const energyValue = document.getElementById('energyValue');
+const statusMessage = document.getElementById('statusMessage');
+const petSprite = document.getElementById('petSprite');
+const petButtons = document.querySelectorAll('.pet-btn');
+const gameOverModal = document.getElementById('gameOverModal');
+const restartBtn = document.getElementById('restartBtn');
+
+// Action buttons
+const feedBtn = document.getElementById('feedBtn');
+const playBtn = document.getElementById('playBtn');
+const sleepBtn = document.getElementById('sleepBtn');
+const cleanBtn = document.getElementById('cleanBtn');
+
+// Initialize game
+function initGame() {
+    // Load saved game state or use defaults
+    loadGameState();
+    updateStats();
+    updatePetSprite();
+    
+    // Set up intervals for stat decay
+    setInterval(updateStats, 3000);
+    
+    // Set up event listeners for buttons
+    feedBtn.addEventListener('click', () => performAction('feed'));
+    playBtn.addEventListener('click', () => performAction('play'));
+    sleepBtn.addEventListener('click', () => performAction('sleep'));
+    cleanBtn.addEventListener('click', () => performAction('clean'));
+    
+    // Set up pet click interaction
+    petSprite.addEventListener('click', () => {
+        if (gameState.isAlive) {
+            performAction('play');
+        }
+    });
+    
+    // Set up pet selection
+    petButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            // Remove active class from all buttons
+            petButtons.forEach(btn => btn.classList.remove('active'));
+            // Add active class to clicked button
+            button.classList.add('active');
+            // Set current pet
+            gameState.currentPet = button.dataset.pet;
+            // Save game state
+            saveGameState();
+            // Update sprite
+            updatePetSprite();
+        });
+    });
+    
+    // Set first pet as active by default
+    if (petButtons.length > 0) {
+        petButtons[0].classList.add('active');
+    }
+    
+    // Set up restart button event listener
+    restartBtn.addEventListener('click', restartGame);
+}
+
+// Update all stats
+function updateStats() {
+    const now = Date.now();
+    const timeDiff = (now - gameState.lastUpdate) / 1000; // in seconds
+    
+    // Decay stats over time
+    gameState.hunger = Math.max(0, gameState.hunger - (timeDiff * 0.5));
+    gameState.happiness = Math.max(0, gameState.happiness - (timeDiff * 0.3));
+    gameState.health = Math.max(0, gameState.health - (timeDiff * 0.2));
+    gameState.energy = Math.max(0, gameState.energy - (timeDiff * 0.4));
+    
+    gameState.lastUpdate = now;
+    
+    // Update UI
+    updateUI();
+    
+    // Check if pet is still alive
+    if (gameState.hunger <= 0 || gameState.health <= 0) {
+        gameState.isAlive = false;
+        statusMessage.textContent = "Your pet has passed away... :(";
+        // Update sprite to dead state
+        updatePetSprite();
+        // Show game over modal
+        showGameOverModal();
+    }
+}
+
+// Update UI elements
+function updateUI() {
+    // Update bars
+    hungerBar.style.width = gameState.hunger + '%';
+    happinessBar.style.width = gameState.happiness + '%';
+    healthBar.style.width = gameState.health + '%';
+    energyBar.style.width = gameState.energy + '%';
+    
+    // Update values
+    hungerValue.textContent = Math.round(gameState.hunger) + '%';
+    happinessValue.textContent = Math.round(gameState.happiness) + '%';
+    healthValue.textContent = Math.round(gameState.health) + '%';
+    energyValue.textContent = Math.round(gameState.energy) + '%';
+    
+    // Update pet sprite based on state
+    updatePetSprite();
+}
+
+// Update pet sprite based on current pet and action
+function updatePetSprite() {
+    if (!gameState.isAlive) {
+        // Show dead pet
+        const deadSpritePath = `./sprites/${gameState.currentPet}/dead.png`;
+        petSprite.style.backgroundImage = `url('${deadSpritePath}')`;
+        return;
+    }
+    
+    const spritePath = `./sprites/${gameState.currentPet}/${gameState.currentAction}.png`;
+    
+    // Set the background image directly
+    petSprite.style.backgroundImage = `url('${spritePath}')`;
+    
+    // Try to load the sprite to check if it exists
+    const img = new Image();
+    img.onload = function() {
+        // Image loaded successfully
+    };
+    img.onerror = function() {
+        // If the sprite fails to load, show a default sprite
+        console.warn(`Failed to load sprite: ${spritePath}`);
+        petSprite.style.backgroundImage = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="%23ffd93d"/><rect x="20" y="20" width="60" height="60" fill="%23ffd93d"/><rect x="30" y="30" width="10" height="10" fill="%23333"/><rect x="60" y="30" width="10" height="10" fill="%23333"/><rect x="35" y="55" width="30" height="10" fill="%23ff6b6b"/></svg>')`;
+    };
+    img.src = spritePath;
+}
+
+// Show game over modal
+function showGameOverModal() {
+    gameOverModal.style.display = 'flex';
+}
+
+// Hide game over modal
+function hideGameOverModal() {
+    gameOverModal.style.display = 'none';
+}
+
+// Restart game
+function restartGame() {
+    // Hide the modal
+    hideGameOverModal();
+    
+    // Reset game state
+    gameState = {
+        hunger: 100,
+        happiness: 100,
+        health: 100,
+        energy: 100,
+        isAlive: true,
+        lastUpdate: Date.now(),
+        currentPet: 'pet1',
+        currentAction: 'idle',
+        actionTimer: null
+    };
+    
+    // Reset pet selection to the first pet (state was reset above)
+    petButtons.forEach(btn => btn.classList.remove('active'));
+    if (petButtons.length > 0) {
+        petButtons[0].classList.add('active');
+    }
+    
+    // Update UI
+    updateStats();
+    updatePetSprite();
+    
+    // Clear any existing action timer
+    if (gameState.actionTimer) {
+        clearTimeout(gameState.actionTimer);
+    }
+    
+    // Save the new game state
+    saveGameState();
+}
+
+// Perform an action
+function performAction(action) {
+    if (!gameState.isAlive) return;
+    
+    // Clear previous action timer
+    if (gameState.actionTimer) {
+        clearTimeout(gameState.actionTimer);
+    }
+    
+    // Check if pet is already dead
+    if (!gameState.isAlive) {
+        showGameOverModal();
+        return;
+    }
+    
+    // Map actions to sprite names (for clean action)
+    let spriteAction = action;
+    if (action === 'clean') {
+        spriteAction = 'happy'; // Use happy sprite for clean action
+    } else if (action === 'feed') {
+        spriteAction = 'eat'; // Use eat sprite for feed action
+    }
+    
+    // Set current action for sprite
+    gameState.currentAction = spriteAction;
+    
+    // Update stats based on action
+    let hungerChange = 0;
+    let happinessChange = 0;
+    let healthChange = 0;
+    let energyChange = 0;
+    
+    switch(action) {
+        case 'feed':
+            hungerChange = 20;
+            energyChange = 5;
+            statusMessage.textContent = "Yum! That was delicious!";
+            break;
+        case 'play':
+            happinessChange = 15;
+            energyChange = -10;
+            statusMessage.textContent = "That was so much fun!";
+            break;
+        case 'sleep':
+            energyChange = 25;
+            hungerChange = -5;
+            statusMessage.textContent = "Zzz... I feel refreshed!";
+            break;
+        case 'clean':
+            healthChange = 15;
+            happinessChange = 5;
+            statusMessage.textContent = "Clean and fresh!";
+            break;
+    }
+    
+    // Apply changes with clamping
+    gameState.hunger = Math.min(100, Math.max(0, gameState.hunger + hungerChange));
+    gameState.happiness = Math.min(100, Math.max(0, gameState.happiness + happinessChange));
+    gameState.health = Math.min(100, Math.max(0, gameState.health + healthChange));
+    gameState.energy = Math.min(100, Math.max(0, gameState.energy + energyChange));
+    
+    // Save game state after action
+    saveGameState();
+    
+    // Update UI immediately after action
+    updateUI();
+    
+    // Reset to idle state after 2 seconds
+    gameState.actionTimer = setTimeout(() => {
+        if (gameState.isAlive && gameState.currentAction !== 'idle') {
+            gameState.currentAction = 'idle';
+            updatePetSprite();
+        }
+    }, 2000);
+}
+
+// Save game state to localStorage
+function saveGameState() {
+    try {
+        localStorage.setItem('tamagotchiGameState', JSON.stringify({
+            hunger: gameState.hunger,
+            happiness: gameState.happiness,
+            health: gameState.health,
+            energy: gameState.energy,
+            isAlive: gameState.isAlive,
+            currentPet: gameState.currentPet
+        }));
+    } catch (e) {
+        console.error('Failed to save game state:', e);
+    }
+}
+
+// Load game state from localStorage
+function loadGameState() {
+    try {
+        const savedState = localStorage.getItem('tamagotchiGameState');
+        if (savedState) {
+            const parsedState = JSON.parse(savedState);
+            gameState.hunger = parsedState.hunger || 100;
+            gameState.happiness = parsedState.happiness || 100;
+            gameState.health = parsedState.health || 100;
+            gameState.energy = parsedState.energy || 100;
+            gameState.isAlive = parsedState.isAlive !== false; // Default to true
+            gameState.currentPet = parsedState.currentPet || 'pet1';
+            // Don't restore transient action state; the action timer doesn't survive a reload
+            gameState.currentAction = 'idle';
+        }
+    } catch (e) {
+        console.error('Failed to load game state:', e);
+    }
+}
+
+// Initialize the game when page loads
+window.onload = initGame;

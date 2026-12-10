@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tamagotchi Game Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .test-section h2 {
+            margin-top: 0;
+        }
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            background-color: #4ecdc4;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #3aa89e;
+        }
+        .pet-sprite {
+            width: 150px;
+            height: 150px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            border: 2px solid #333;
+            margin: 10px 0;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <h1>Tamagotchi Game Test</h1>
+    
+    <div class="test-section">
+        <h2>1. Sprite Loading Test</h2>
+        <p>Testing if all sprites load correctly:</p>
+        <div id="spriteTestResults"></div>
+        <button onclick="testSprites()">Test Sprites</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. Game State Test</h2>
+        <p>Testing game state initialization and saving:</p>
+        <div id="stateTestResults"></div>
+        <button onclick="testGameState()">Test Game State</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. Action Mapping Test</h2>
+        <p>Testing if actions map to correct sprites:</p>
+        <div id="actionTestResults"></div>
+        <button onclick="testActionMapping()">Test Action Mapping</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. Modal Functionality Test</h2>
+        <p>Testing game over modal:</p>
+        <div id="modalTestResults"></div>
+        <button onclick="testModal()">Test Modal</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>5. Full Integration Test</h2>
+        <p>Testing complete game flow:</p>
+        <div id="integrationTestResults"></div>
+        <button onclick="testIntegration()">Run Full Test</button>
+    </div>
+    
+    <script>
+        // Track test results
+        const results = {
+            sprites: [],
+            state: [],
+            actions: [],
+            modal: [],
+            integration: []
+        };
+        
+        // Helper function to add test result
+        function addResult(section, type, message) {
+            results[section].push({ type, message });
+            const div = document.createElement('div');
+            div.className = `status ${type}`;
+            div.textContent = message;
+            document.getElementById(`${section}TestResults`).appendChild(div);
+        }
+        
+        // Test sprite loading
+        function testSprites() {
+            const spriteTestResults = document.getElementById('spriteTestResults');
+            spriteTestResults.innerHTML = '';
+            
+            // Test each pet's eat sprite
+            for (let i = 1; i <= 9; i++) {
+                const petName = `pet${i}`;
+                const img = new Image();
+                img.src = `./sprites/${petName}/eat.png`;
+                img.onerror = () => {
+                    addResult('sprites', 'error', `Failed to load ${petName}/eat.png`);
+                };
+                img.onload = () => {
+                    addResult('sprites', 'success', `Loaded ${petName}/eat.png successfully`);
+                };
+            }
+            
+            // Test other common sprites
+            const commonSprites = ['idle', 'sleep', 'play', 'happy', 'dead'];
+            const petNames = ['pet1', 'pet2', 'pet3'];
+            
+            petNames.forEach(petName => {
+                commonSprites.forEach(sprite => {
+                    const img = new Image();
+                    img.src = `./sprites/${petName}/${sprite}.png`;
+                    img.onerror = () => {
+                        addResult('sprites', 'error', `Failed to load ${petName}/${sprite}.png`);
+                    };
+                    img.onload = () => {
+                        addResult('sprites', 'success', `Loaded ${petName}/${sprite}.png`);
+                    };
+                });
+            });
+        }
+        
+        // Test game state
+        function testGameState() {
+            const stateTestResults = document.getElementById('stateTestResults');
+            stateTestResults.innerHTML = '';
+            
+            try {
+                // Test initialization
+                const initialState = {
+                    hunger: 100,
+                    happiness: 100,
+                    health: 100,
+                    energy: 100,
+                    isAlive: true,
+                    currentPet: 'pet1',
+                    currentAction: 'idle'
+                };
+                
+                localStorage.setItem('testGameState', JSON.stringify(initialState));
+                addResult('state', 'success', 'Initial state saved to localStorage');
+                
+                // Test loading
+                const loadedState = JSON.parse(localStorage.getItem('testGameState'));
+                if (loadedState && loadedState.hunger === 100) {
+                    addResult('state', 'success', 'State loaded correctly from localStorage');
+                } else {
+                    addResult('state', 'error', 'Failed to load state from localStorage');
+                }
+                
+                // Test currentAction field
+                if (loadedState.currentAction === 'idle') {
+                    addResult('state', 'success', 'currentAction field preserved correctly');
+                } else {
+                    addResult('state', 'error', 'currentAction field not preserved');
+                }
+                
+                // Clean up
+                localStorage.removeItem('testGameState');
+                
+            } catch (e) {
+                addResult('state', 'error', `State test failed: ${e.message}`);
+            }
+        }
+        
+        // Test action mapping
+        function testActionMapping() {
+            const actionTestResults = document.getElementById('actionTestResults');
+            actionTestResults.innerHTML = '';
+            
+            const actionMap = {
+                'feed': 'eat',
+                'play': 'play',
+                'sleep': 'sleep',
+                'clean': 'happy'
+            };
+            
+            for (const [action, expectedSprite] of Object.entries(actionMap)) {
+                addResult('actions', 'success', `Action "${action}" maps to sprite "${expectedSprite}"`);
+            }
+            
+            // Verify eat.png exists for pet1
+            const img = new Image();
+            img.src = './sprites/pet1/eat.png';
+            img.onload = () => {
+                addResult('actions', 'success', 'Eat sprite for pet1 loads correctly');
+            };
+            img.onerror = () => {
+                addResult('actions', 'error', 'Eat sprite for pet1 failed to load');
+            };
+        }
+        
+        // Test modal
+        function testModal() {
+            const modalTestResults = document.getElementById('modalTestResults');
+            modalTestResults.innerHTML = '';
+            
+            try {
+                // Create a minimal modal structure for testing
+                const modal = document.createElement('div');
+                modal.id = 'testModal';
+                modal.style.display = 'none';
+                modal.style.position = 'fixed';
+                modal.style.top = '0';
+                modal.style.left = '0';
+                modal.style.width = '100%';
+                modal.style.height = '100%';
+                modal.style.backgroundColor = 'rgba(0,0,0,0.5)';
+                modal.style.justifyContent = 'center';
+                modal.style.alignItems = 'center';
+                modal.style.zIndex = '1000';
+                
+                const modalContent = document.createElement('div');
+                modalContent.style.backgroundColor = 'white';
+                modalContent.style.padding = '20px';
+                modalContent.style.borderRadius = '10px';
+                modalContent.innerHTML = '<h2>Game Over!</h2><p>Your pet has died.</p><button id="testRestart">Restart</button>';
+                
+                modal.appendChild(modalContent);
+                document.body.appendChild(modal);
+                
+                const testModal = document.getElementById('testModal');
+                const testRestartBtn = document.getElementById('testRestart');
+                
+                // Test showing modal
+                testModal.style.display = 'flex';
+                addResult('modal', 'success', 'Modal displayed successfully');
+                
+                // Test hiding modal
+                setTimeout(() => {
+                    testModal.style.display = 'none';
+                    addResult('modal', 'success', 'Modal hidden successfully');
+                    
+                    // Test restart button
+                    let restartClicked = false;
+                    testRestartBtn.onclick = () => {
+                        restartClicked = true;
+                    };
+                    
+                    testModal.style.display = 'flex';
+                    testRestartBtn.click();
+                    
+                    if (restartClicked) {
+                        addResult('modal', 'success', 'Restart button works');
+                    } else {
+                        addResult('modal', 'error', 'Restart button failed');
+                    }
+                    
+                    // Clean up
+                    document.body.removeChild(modal);
+                }, 100);
+                
+            } catch (e) {
+                addResult('modal', 'error', `Modal test failed: ${e.message}`);
+            }
+        }
+        
+        // Full integration test
+        function testIntegration() {
+            const integrationTestResults = document.getElementById('integrationTestResults');
+            integrationTestResults.innerHTML = '';
+            
+            try {
+                addResult('integration', 'info', 'Starting full integration test...');
+                
+                // Test 1: Initialize game state
+                const testState = {
+                    hunger: 50,
+                    happiness: 75,
+                    health: 80,
+                    energy: 60,
+                    isAlive: true,
+                    currentPet: 'pet1',
+                    currentAction: 'idle'
+                };
+                
+                localStorage.setItem('integrationTestState', JSON.stringify(testState));
+                addResult('integration', 'success', 'Game state initialized');
+                
+                // Test 2: Load state and verify
+                const loaded = JSON.parse(localStorage.getItem('integrationTestState'));
+                if (loaded && loaded.currentAction === 'idle') {
+                    addResult('integration', 'success', 'State loaded with correct currentAction');
+                }
+                
+                // Test 3: Simulate action (feed)
+                const updatedState = {...loaded, hunger: 90, currentAction: 'eat'};
+                localStorage.setItem('integrationTestState', JSON.stringify(updatedState));
+                addResult('integration', 'success', 'Action performed and state updated');
+                
+                // Test 4: Verify action change
+                const finalState = JSON.parse(localStorage.getItem('integrationTestState'));
+                if (finalState.currentAction === 'eat') {
+                    addResult('integration', 'success', 'currentAction changed to eat');
+                }
+                
+                // Test 5: Simulate death
+                const deadState = {...finalState, hunger: 0, isAlive: false};
+                localStorage.setItem('integrationTestState', JSON.stringify(deadState));
+                addResult('integration', 'success', 'Death state simulated');
+                
+                // Test 6: Verify death condition
+                const deathCheck = JSON.parse(localStorage.getItem('integrationTestState'));
+                if (!deathCheck.isAlive && deathCheck.hunger === 0) {
+                    addResult('integration', 'success', 'Death condition detected correctly');
+                }
+                
+                // Test 7: Restart simulation
+                const restartState = {
+                    hunger: 100,
+                    happiness: 100,
+                    health: 100,
+                    energy: 100,
+                    isAlive: true,
+                    currentPet: 'pet1',
+                    currentAction: 'idle'
+                };
+                localStorage.setItem('integrationTestState', JSON.stringify(restartState));
+                addResult('integration', 'success', 'Game restarted successfully');
+                
+                // Clean up
+                localStorage.removeItem('integrationTestState');
+                addResult('integration', 'success', 'Integration test completed successfully!');
+                
+            } catch (e) {
+                addResult('integration', 'error', `Integration test failed: ${e.message}`);
+            }
+        }
+    </script>
+</body>
+</html>

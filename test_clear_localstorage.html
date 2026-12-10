@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Clear LocalStorage</title>
+</head>
+<body>
+    <h1>Clear LocalStorage</h1>
+    <p>This will clear the saved game state.</p>
+    <button onclick="clearStorage()">Clear LocalStorage</button>
+    <script>
+        function clearStorage() {
+            localStorage.removeItem('tamagotchiGameState');
+            alert('LocalStorage cleared!');
+            window.close();
+        }
+    </script>
+</body>
+</html>
