@@ -22,7 +22,7 @@ const healthValue = document.getElementById('healthValue');
 const energyValue = document.getElementById('energyValue');
 const statusMessage = document.getElementById('statusMessage');
 const petSprite = document.getElementById('petSprite');
-const petButtons = document.querySelectorAll('.pet-btn');
+const petSelect = document.getElementById('petSelect');
 const gameOverModal = document.getElementById('gameOverModal');
 const restartBtn = document.getElementById('restartBtn');
 
@@ -36,10 +36,46 @@ const confirmResetModal = document.getElementById('confirmResetModal');
 const cancelResetBtn = document.getElementById('cancelResetBtn');
 const confirmResetBtn = document.getElementById('confirmResetBtn');
 
+/* ===================================================================
+   Pet catalogue — add, remove or reorder entries here to change the
+   dropdown. Each pet needs a sprite folder at ./sprites/<id>/ containing
+   idle.png, eat.png, happy.png, play.png, sleep.png and dead.png.
+   A saved pet that was removed from this list falls back to the first
+   entry instead of breaking the game.
+   =================================================================== */
+const AVAILABLE_PETS = [
+    { id: 'pet1', name: 'Pet 1' },
+    { id: 'pet2', name: 'Pet 2' },
+    { id: 'pet3', name: 'Pet 3' },
+    { id: 'pet4', name: 'Pet 4' },
+    { id: 'pet5', name: 'Pet 5' },
+    { id: 'pet6', name: 'Pet 6' },
+    { id: 'pet7', name: 'Pet 7' },
+    { id: 'pet8', name: 'Pet 8' },
+    { id: 'pet9', name: 'Pet 9' }
+];
+
+// Fill the dropdown from AVAILABLE_PETS and restore the saved choice
+function buildPetDropdown() {
+    petSelect.innerHTML = '';
+    for (const pet of AVAILABLE_PETS) {
+        const option = document.createElement('option');
+        option.value = pet.id;
+        option.textContent = pet.name;
+        petSelect.appendChild(option);
+    }
+    // Use the saved pet if it still exists in the catalogue, otherwise the first one
+    petSelect.value = AVAILABLE_PETS.some(p => p.id === gameState.currentPet)
+        ? gameState.currentPet
+        : (AVAILABLE_PETS[0] ? AVAILABLE_PETS[0].id : 'pet1');
+    gameState.currentPet = petSelect.value;
+}
+
 // Initialize game
 function initGame() {
     // Load saved game state or use defaults
     loadGameState();
+    buildPetDropdown(); // sync the dropdown with the catalogue + saved pet
     updateStats();
     updatePetSprite();
     
@@ -59,26 +95,15 @@ function initGame() {
         }
     });
     
-    // Set up pet selection
-    petButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            // Remove active class from all buttons
-            petButtons.forEach(btn => btn.classList.remove('active'));
-            // Add active class to clicked button
-            button.classList.add('active');
-            // Set current pet
-            gameState.currentPet = button.dataset.pet;
-            // Save game state
-            saveGameState();
-            // Update sprite
-            updatePetSprite();
-        });
+    // Set up pet selection (dropdown)
+    petSelect.addEventListener('change', () => {
+        // Set current pet from the dropdown choice
+        gameState.currentPet = petSelect.value;
+        // Save game state
+        saveGameState();
+        // Update sprite
+        updatePetSprite();
     });
-    
-    // Set first pet as active by default
-    if (petButtons.length > 0) {
-        petButtons[0].classList.add('active');
-    }
     
     // Set up restart buttons event listeners (modal "Restart Game" + anytime-restart confirmation)
     restartBtn.addEventListener('click', restartGame);
@@ -210,10 +235,10 @@ function restartGame() {
         actionTimer: null
     };
     
-    // Reset pet selection to the first pet (state was reset above)
-    petButtons.forEach(btn => btn.classList.remove('active'));
-    if (petButtons.length > 0) {
-        petButtons[0].classList.add('active');
+    // Reset pet selection to the first available pet
+    if (AVAILABLE_PETS.length > 0) {
+        gameState.currentPet = AVAILABLE_PETS[0].id;
+        petSelect.value = gameState.currentPet;
     }
     
     // Update UI
