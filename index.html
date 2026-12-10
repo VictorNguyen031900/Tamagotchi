@@ -22,7 +22,14 @@
                     </div>
                     <p class="status-message" id="statusMessage">Welcome to your virtual pet!</p>
 
-                    <div class="stats-panel">
+                    <div class="stats-panel" id="statsPanel">
+                        <!-- Level & experience toward the next level -->
+                        <div class="stat">
+                            <label for="expBar">EXP</label>
+                            <div class="stat-bar"><div class="stat-fill exp" id="expBar"></div></div>
+                            <span class="stat-value" id="expValue">LV 1</span>
+                        </div>
+
                         <div class="stat">
                             <label for="hungerBar">Hunger</label>
                             <div class="stat-bar"><div class="stat-fill hunger" id="hungerBar"></div></div>

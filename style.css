@@ -397,3 +397,14 @@ body {
 #confirmResetBtn::before {
     background: #8fc98f; /* green dot = go ahead */
 }
+
+/* Brief glow over the stats panel when the pet levels up (toggled by script.js) */
+@keyframes levelUpFlash {
+    0%   { filter: brightness(1); }
+    30%  { filter: brightness(1.75); }
+    100% { filter: brightness(1); }
+}
+
+.stats-panel.level-up-flash {
+    animation: levelUpFlash 0.8s ease-out;
+}

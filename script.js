@@ -4,6 +4,8 @@ let gameState = {
     happiness: 100,
     health: 100,
     energy: 100,
+    level: 1,
+    xp: 0,
     isAlive: true,
     lastUpdate: Date.now(),
     currentPet: 'pet1',
@@ -11,7 +13,7 @@ let gameState = {
     actionTimer: null
 };
 
-// Per-pet stats store: each pet remembers its own hunger/happiness/health/energy
+// Per-pet stats store: each pet remembers its own hunger/happiness/health/energy and level/xp
 let petStats = {};
 
 // DOM elements
@@ -23,6 +25,9 @@ const hungerValue = document.getElementById('hungerValue');
 const happinessValue = document.getElementById('happinessValue');
 const healthValue = document.getElementById('healthValue');
 const energyValue = document.getElementById('energyValue');
+const expBar = document.getElementById('expBar');
+const expValue = document.getElementById('expValue');
+const statsPanel = document.getElementById('statsPanel');
 const statusMessage = document.getElementById('statusMessage');
 const petSprite = document.getElementById('petSprite');
 const petSelect = document.getElementById('petSelect');
@@ -196,6 +201,63 @@ function buildPetDropdown() {
     gameState.currentPet = petSelect.value;
 }
 
+/* ===================================================================
+   XP & LEVELING — every caring action earns experience, and each
+   level-up slows stat decay a little (capped), so keeping your pet
+   cared for is how it actually grows. Tune these numbers to change
+   the pace of progression.
+   =================================================================== */
+const XP = {
+    // Experience granted by each completed action
+    gainPerAction: { feed: 10, play: 15, clean: 8, sleep: 6 }
+};
+
+// Total xp needed to advance from a given level to the next one
+function xpNeededForLevel(level) {
+    return Math.floor(80 * Math.pow(1.5, level - 1));
+}
+
+// Add xp to the pet; any levels that fill up are gained right away.
+// Returns true when at least one level-up happened.
+function grantXp(amount) {
+    if (!gameState.isAlive || amount <= 0) return false;
+
+    gameState.xp += amount;
+
+    let leveledUp = false;
+    while (gameState.xp >= xpNeededForLevel(gameState.level)) {
+        gameState.xp -= xpNeededForLevel(gameState.level);
+        gameState.level++;
+        leveledUp = true;
+    }
+
+    if (leveledUp) celebrateLevelUp();
+    return leveledUp;
+}
+
+// Status message + a brief glow over the stats panel when a level-up happens
+function celebrateLevelUp() {
+    const petEntry = AVAILABLE_PETS.find(p => p.id === gameState.currentPet);
+    const petName = petEntry ? petEntry.name : 'Your pet';
+    statusMessage.textContent = `${petName} leveled up to Level ${gameState.level}! Stat decay slowed a bit.`;
+
+    statsPanel.classList.add('level-up-flash');
+    setTimeout(() => statsPanel.classList.remove('level-up-flash'), 900);
+}
+
+// Every level above 1 slows stat decay a little, so leveling pays off.
+// The cap keeps progression from becoming trivial in the late game.
+const LEVEL_DECAY_REDUCTION_PER_LEVEL = 0.07; // fraction of decay removed per level
+const MAX_DECAY_REDUCTION = 0.35;             // never reduce decay by more than this
+
+function currentDecayMultiplier() {
+    const reduction = Math.min(
+        (gameState.level - 1) * LEVEL_DECAY_REDUCTION_PER_LEVEL,
+        MAX_DECAY_REDUCTION
+    );
+    return 1 - reduction;
+}
+
 // Initialize game
 function initGame() {
     // Load saved game state or use defaults
@@ -263,7 +325,7 @@ function initGame() {
 /* ================= Per-pet stats helpers ================= */
 
 function defaultPetStats() {
-    return { hunger: 100, happiness: 100, health: 100, energy: 100 };
+    return { hunger: 100, happiness: 100, health: 100, energy: 100, level: 1, xp: 0 };
 }
 
 // Reset every available pet's stats to a fresh game
@@ -279,7 +341,9 @@ function saveCurrentPetStats() {
         hunger: gameState.hunger,
         happiness: gameState.happiness,
         health: gameState.health,
-        energy: gameState.energy
+        energy: gameState.energy,
+        level: gameState.level,
+        xp: gameState.xp
     };
 }
 
@@ -290,6 +354,9 @@ function loadPetStats(id) {
     gameState.happiness = s.happiness;
     gameState.health = s.health;
     gameState.energy = s.energy;
+    // Level & experience are part of each pet's own progress too
+    gameState.level = s.level || 1;
+    gameState.xp = s.xp || 0;
     // Don't carry over decay time from the previous pet
     gameState.lastUpdate = Date.now();
 }
@@ -299,11 +366,12 @@ function updateStats() {
     const now = Date.now();
     const timeDiff = (now - gameState.lastUpdate) / 1000; // in seconds
     
-    // Decay stats over time
-    gameState.hunger = Math.max(0, gameState.hunger - (timeDiff * 0.5));
-    gameState.happiness = Math.max(0, gameState.happiness - (timeDiff * 0.3));
-    gameState.health = Math.max(0, gameState.health - (timeDiff * 0.2));
-    gameState.energy = Math.max(0, gameState.energy - (timeDiff * 0.4));
+    // Decay stats over time; each level above 1 slows this down (capped)
+    const decayMult = currentDecayMultiplier();
+    gameState.hunger = Math.max(0, gameState.hunger - (timeDiff * 0.5 * decayMult));
+    gameState.happiness = Math.max(0, gameState.happiness - (timeDiff * 0.3 * decayMult));
+    gameState.health = Math.max(0, gameState.health - (timeDiff * 0.2 * decayMult));
+    gameState.energy = Math.max(0, gameState.energy - (timeDiff * 0.4 * decayMult));
     
     gameState.lastUpdate = now;
     
@@ -334,6 +402,11 @@ function updateUI() {
     happinessValue.textContent = Math.round(gameState.happiness) + '%';
     healthValue.textContent = Math.round(gameState.health) + '%';
     energyValue.textContent = Math.round(gameState.energy) + '%';
+
+    // Experience bar fills up toward the next level, with the level shown beside it
+    const expNeeded = xpNeededForLevel(gameState.level);
+    expBar.style.width = Math.min(100, (gameState.xp / expNeeded) * 100) + '%';
+    expValue.textContent = 'LV ' + gameState.level;
     
     // Update pet sprite based on state
     updatePetSprite();
@@ -404,6 +477,8 @@ function restartGame() {
         happiness: 100,
         health: 100,
         energy: 100,
+        level: 1,
+        xp: 0,
         isAlive: true,
         lastUpdate: Date.now(),
         currentPet: restartingPet,
@@ -495,6 +570,12 @@ function performAction(action) {
     gameState.health = Math.min(100, Math.max(0, gameState.health + healthChange));
     gameState.energy = Math.min(100, Math.max(0, gameState.energy + energyChange));
     
+    // Caring for the pet earns experience toward its next level
+    const xpGain = XP.gainPerAction[action] || 0;
+    if (xpGain > 0) {
+        grantXp(xpGain);
+    }
+
     // Save game state after action
     saveGameState();
     
@@ -518,6 +599,8 @@ function saveGameState() {
             happiness: gameState.happiness,
             health: gameState.health,
             energy: gameState.energy,
+            level: gameState.level,
+            xp: gameState.xp,
             isAlive: gameState.isAlive,
             currentPet: gameState.currentPet,
             petStats: petStats
@@ -538,6 +621,9 @@ function loadGameState() {
             gameState.happiness = parsedState.happiness || 100;
             gameState.health = parsedState.health || 100;
             gameState.energy = parsedState.energy || 100;
+            // Older saves without a leveling system start at level 1, no xp
+            gameState.level = Math.max(1, parsedState.level || 1);
+            gameState.xp = Math.max(0, parsedState.xp || 0);
             gameState.isAlive = parsedState.isAlive !== false; // Default to true
             gameState.currentPet = parsedState.currentPet || 'pet1';
             // Don't restore transient action state; the action timer doesn't survive a reload
@@ -556,7 +642,9 @@ function loadGameState() {
                 hunger: gameState.hunger,
                 happiness: gameState.happiness,
                 health: gameState.health,
-                energy: gameState.energy
+                energy: gameState.energy,
+                level: gameState.level,
+                xp: gameState.xp
             };
         }
     } catch (e) {
