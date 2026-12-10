@@ -88,11 +88,17 @@ body {
     justify-content: center;
     flex: 1;
     width: 100%;
+    position: relative; /* coordinate space the roaming sprite moves in */
 }
 
+/* The pet's position is driven by script.js, which strolls it around the screen */
 .pet-sprite {
     width: 100px;
     height: 100px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
     image-rendering: pixelated;
     cursor: pointer;
     background-size: contain;

@@ -23,6 +23,7 @@ Stats decay in real time while you're away. Feed, play with, and clean your pet 
 | **Live stat simulation** | Hunger, happiness, health & energy decay every few seconds in real time |
 | **Interactive actions** | 🍽️ Feed, 🎮 Play, 💤 Sleep, 🧼 Clean — plus click the pet directly to play |
 | **Animated sprite states** | Idle / eating / happy / sleeping sprites swap automatically based on what's happening |
+| **Retro roaming** | The pet hops randomly across the screen in chunky old-school LCD steps, pausing between walks and while sleeping or dead |
 | **Persistence** | Full save/restore via `localStorage`, including per-pet stats and the selected pet |
 | **Retro LCD shell** | Green-tinted screen with scanline overlay, plastic-device bezel, and a pixel font |
 | **Game over & restart** | Death when hunger or health hits 0, with a Game Over dialog and an anytime-reset button (with confirmation) |
