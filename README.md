@@ -1,59 +1,111 @@
-# Tamagotchi Browser Game - Sprite System
+# 🥚 Virtual Pet Tamagotchi
 
-## Implementation Status
+A browser-based virtual pet that recreates the classic 1996 **Tamagotchi** handheld experience — retro LCD screen, pixel-art sprites, and a plastic shell complete with scanline effect. Keep it fed, keep it happy, and try not to let it starve.
 
-The sprite system is now implemented and working correctly. The game will display different pet sprites based on:
-- Selected pet type (pet1, pet2, pet3)
-- Current pet action (eat, happy, idle, sleep, dead)
+No frameworks, no build steps — just plain **HTML, CSS, and JavaScript**.
 
-## Required Sprite Files
+## 🎮 Overview
 
-To see all sprite states working properly, you need to add the following sprite files to the correct directories:
+Choose one of **9 pets**, then do your best to keep its four vital stats alive:
 
-### Directory Structure:
+- 🍔 **Hunger**
+- 😊 **Happiness**
+- ❤️ **Health**
+- ⚡ **Energy**
+
+Stats decay in real time while you're away. Feed, play with, and clean your pet — but if hunger or health hits zero, it's game over. Your pet's progress is saved in your browser (`localStorage`), so switching pets never loses anyone else's stats.
+
+## ✨ Current Features
+
+| Feature | Description |
+|---|---|
+| **9 collectable pets** | Pick from a dropdown of 9 unique sprite sets, each with their own persistent progress |
+| **Live stat simulation** | Hunger, happiness, health & energy decay every few seconds in real time |
+| **Interactive actions** | 🍽️ Feed, 🎮 Play, 💤 Sleep, 🧼 Clean — plus click the pet directly to play |
+| **Animated sprite states** | Idle / eating / happy / sleeping sprites swap automatically based on what's happening |
+| **Persistence** | Full save/restore via `localStorage`, including per-pet stats and the selected pet |
+| **Retro LCD shell** | Green-tinted screen with scanline overlay, plastic-device bezel, and a pixel font |
+| **Game over & restart** | Death when hunger or health hits 0, with a Game Over dialog and an anytime-reset button (with confirmation) |
+| **Graceful fallbacks** | A generated placeholder sprite shows up instead of broken images if a PNG is missing |
+
+### Actions & their effects
+
+| Button | Effect | Sprite shown |
+|---|---|---|
+| **Feed** | +20 Hunger, +5 Energy | `eat.png` |
+| **Play** | +15 Happiness, −10 Energy | `play.png` |
+| **Sleep** | +25 Energy, −5 Hunger | `sleep.png` |
+| **Clean** | +15 Health, +5 Happiness | `happy.png` |
+
+The pet also dies when hunger or health reaches 0 — there's no way to cheat the simulation. 🙂
+
+## 🚀 Getting Started
+
+No installation required — open [`index.html`](index.html) in any modern browser and go.
+
+For local development with live reload or cleaner path handling, run a static server from the project folder:
+
+```bash
+# Python (any version)
+python -m http.server 8080
+
+# or with Node.js
+npx serve .
 ```
-sprites/
-├── pet1/
-│   ├── eat.png
-│   ├── happy.png
-│   ├── idle.png
-│   ├── sleep.png
-│   └── dead.png
-├── pet2/
-│   ├── eat.png
-│   ├── happy.png
-│   ├── idle.png
-│   ├── sleep.png
-│   └── dead.png
-└── pet3/
-    ├── eat.png
-    ├── happy.png
-    ├── idle.png
-    ├── sleep.png
-    └── dead.png
+
+Then visit `http://localhost:8080`.
+
+## 📁 Project Structure
+
+```
+Tamagotchi/
+├── index.html          # Game layout, device shell & modals
+├── script.js           # All game logic (stats, actions, saves, sprites)
+├── style.css           # Handheld-device styling, LCD effect, pixel font fallbacks
+├── LICENSE             # Apache License 2.0
+└── sprites/            # Pet sprite sets — add more here (see below)
+    ├── pet1/ … pet9/   # Each folder needs these PNG files:
+    │   ├── idle.png      # Default resting state
+    │   ├── eat.png       # While eating
+    │   ├── happy.png     # Playing / being cleaned
+    │   ├── play.png      # Play action sprite
+    │   ├── sleep.png     # Sleeping / low energy
+    │   └── dead.png      # Game over
 ```
 
-## How to Test Sprite States
+### Adding a pet
 
-1. **Select a pet** using the pet selector buttons
-2. **Click actions** to see different sprites:
-   - **Feed** → Should show `eat.png` 
-   - **Play** → Should show `happy.png`
-   - **Sleep** → Should show `sleep.png`
-   - **Clean** → Should show `happy.png`
+1. Drop a folder named `pet10` (or any new ID) into `sprites/`.
+2. Add all six PNG files listed above to it.
+3. Register it in the `AVAILABLE_PETS` array at the top of [`script.js`](script.js):
 
-3. **Watch automatic state changes**:
-   - Low energy → Shows `sleep.png`
-   - High happiness → Shows `happy.png`
-   - Normal → Shows `idle.png`
-   - Dead → Shows `dead.png` when pet dies
+```js
+const AVAILABLE_PETS = [
+    { id: 'pet10', name: 'My New Pet' },
+    // ...
+];
+```
 
-## Troubleshooting
+That's it — the dropdown and save system pick it up automatically.
 
-If sprites are disappearing:
-1. Ensure all sprite files exist in the correct directories
-2. Check that the sprite file names match exactly (eat.png, happy.png, etc.)
-3. Make sure files are accessible via the web server
-4. Check browser console for 404 errors
+## 🛠️ Roadmap / Future Ideas
 
-The sprite system is fully functional and ready for actual sprite files.
+Things that would make this virtual pet even better:
+
+- **💩 Poop mechanics** — pets produce waste over time; leaving it lowers health (a must-have!)
+- **🌱 Evolution stages** — pets grow through baby → child → adult forms based on care history, like the original device
+- **🕹️ Mini-games** — memory or reaction mini-games that boost happiness more than plain play
+- **🎵 8-bit audio** — beeps, jingles and chiptune sound effects via the Web Audio API
+- **🌙 Day/night cycle** — pets get tired at night; sleep only works after a certain age
+- **📜 Care history & achievements** — an event log plus milestones ("Survived 7 days!", "Fed 100 meals")
+- **🔔 Notifications** — browser notifications when hunger gets critical while you're away
+- **💾 Export/import saves** — share or back up your pet in a single JSON file
+- **📱 PWA support** — make it installable so it works offline like a real Tamagotchi
+
+## 📄 License
+
+This project is licensed under the [Apache License 2.0](LICENSE).
+
+---
+
+*Built with vanilla JavaScript and nostalgia. Care for your pet responsibly.* 💜
