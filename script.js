@@ -169,15 +169,15 @@ function startWandering() {
    entry instead of breaking the game.
    =================================================================== */
 const AVAILABLE_PETS = [
-    { id: 'pet1', name: 'Pet 1' },
-    { id: 'pet2', name: 'Pet 2' },
-    { id: 'pet3', name: 'Pet 3' },
-    { id: 'pet4', name: 'Pet 4' },
-    { id: 'pet5', name: 'Pet 5' },
-    { id: 'pet6', name: 'Pet 6' },
-    { id: 'pet7', name: 'Pet 7' },
-    { id: 'pet8', name: 'Pet 8' },
-    { id: 'pet9', name: 'Pet 9' }
+    { id: 'pet1', name: 'Alien' },
+    { id: 'pet2', name: 'Bunny' },
+    { id: 'pet3', name: 'Cat' },
+    { id: 'pet4', name: 'Dog' },
+    { id: 'pet5', name: 'Dino' },
+    { id: 'pet6', name: 'Fox' },
+    { id: 'pet7', name: 'Hamster' },
+    { id: 'pet8', name: 'Peguin' },
+    { id: 'pet9', name: 'Dragon' }
 ];
 
 // Fill the dropdown from AVAILABLE_PETS and restore the saved choice
@@ -386,12 +386,19 @@ function hideConfirmReset() {
     confirmResetModal.style.display = 'none';
 }
 
-// Restart game
+// Restart game — revives the current pet only; every other pet keeps
+// its own saved progress.
 function restartGame() {
     // Hide the modal
     hideGameOverModal();
-    
-    // Reset game state
+
+    // The pet being restarted — if a save holds an id no longer in the
+    // catalogue, fall back to the first entry
+    const restartingPet = AVAILABLE_PETS.some(p => p.id === gameState.currentPet)
+        ? gameState.currentPet
+        : (AVAILABLE_PETS.length > 0 ? AVAILABLE_PETS[0].id : gameState.currentPet);
+
+    // Reset game state for this pet only — other pets are untouched
     gameState = {
         hunger: 100,
         happiness: 100,
@@ -399,20 +406,18 @@ function restartGame() {
         energy: 100,
         isAlive: true,
         lastUpdate: Date.now(),
-        currentPet: 'pet1',
+        currentPet: restartingPet,
         currentAction: 'idle',
         actionTimer: null
     };
-    
-    // Reset pet selection to the first available pet
-    if (AVAILABLE_PETS.length > 0) {
-        gameState.currentPet = AVAILABLE_PETS[0].id;
-        petSelect.value = gameState.currentPet;
-    }
 
-    // Every pet starts a fresh game after a restart
-    initPetStats();
-    
+    // Only the restarted pet gets a fresh start; per-pet saves mean the
+    // others remember exactly how you left them.
+    petStats[restartingPet] = defaultPetStats();
+
+    // Keep the dropdown and the screen in sync with the revived pet
+    petSelect.value = restartingPet;
+
     // Update UI
     updateStats();
     updatePetSprite();
