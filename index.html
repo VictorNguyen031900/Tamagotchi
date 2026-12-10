@@ -4,21 +4,61 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Virtual Pet Tamagotchi</title>
+    <!-- Pixel font for the LCD look (falls back to Courier New when offline) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <h1>Virtual Pet Tamagotchi</h1>
-        
-        <div class="pet-container">
-            <div class="pet" id="pet">
-                <div class="pet-sprite" id="petSprite">
-                    <!-- Pet sprite will be loaded here as img element -->
+    <div class="tamagotchi">
+
+        <!-- Plastic shell -->
+        <div class="device">
+            <div class="screen-bezel">
+                <div class="screen">
+                    <div class="pet" id="pet">
+                        <div id="petSprite" class="pet-sprite"></div>
+                    </div>
+                    <p class="status-message" id="statusMessage">Welcome to your virtual pet!</p>
+
+                    <div class="stats-panel">
+                        <div class="stat">
+                            <label for="hungerBar">Hunger</label>
+                            <div class="stat-bar"><div class="stat-fill hunger" id="hungerBar"></div></div>
+                            <span class="stat-value" id="hungerValue">100%</span>
+                        </div>
+
+                        <div class="stat">
+                            <label for="happinessBar">Happiness</label>
+                            <div class="stat-bar"><div class="stat-fill happiness" id="happinessBar"></div></div>
+                            <span class="stat-value" id="happinessValue">100%</span>
+                        </div>
+
+                        <div class="stat">
+                            <label for="healthBar">Health</label>
+                            <div class="stat-bar"><div class="stat-fill health" id="healthBar"></div></div>
+                            <span class="stat-value" id="healthValue">100%</span>
+                        </div>
+
+                        <div class="stat">
+                            <label for="energyBar">Energy</label>
+                            <div class="stat-bar"><div class="stat-fill energy" id="energyBar"></div></div>
+                            <span class="stat-value" id="energyValue">100%</span>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="status-message" id="statusMessage">Welcome to your virtual pet!</div>
+
+            <div class="controls">
+                <button class="action-btn" id="feedBtn">Feed</button>
+                <button class="action-btn" id="playBtn">Play</button>
+                <button class="action-btn" id="sleepBtn">Sleep</button>
+                <button class="action-btn" id="cleanBtn">Clean</button>
+                <button class="reset-btn" id="resetBtn" title="Restart game">RST</button>
+            </div>
         </div>
-        
+
         <div class="pet-selector">
             <h3>Select Your Pet:</h3>
             <div class="pet-options">
@@ -33,54 +73,11 @@
                 <button class="pet-btn" data-pet="pet9">Pet 9</button>
             </div>
         </div>
-        
-        <div class="stats-container">
-            <div class="stat">
-                <label>Hunger:</label>
-                <div class="stat-bar">
-                    <div class="stat-fill hunger" id="hungerBar"></div>
-                </div>
-                <span id="hungerValue">100%</span>
-            </div>
-            
-            <div class="stat">
-                <label>Happiness:</label>
-                <div class="stat-bar">
-                    <div class="stat-fill happiness" id="happinessBar"></div>
-                </div>
-                <span id="happinessValue">100%</span>
-            </div>
-            
-            <div class="stat">
-                <label>Health:</label>
-                <div class="stat-bar">
-                    <div class="stat-fill health" id="healthBar"></div>
-                </div>
-                <span id="healthValue">100%</span>
-            </div>
-            
-            <div class="stat">
-                <label>Energy:</label>
-                <div class="stat-bar">
-                    <div class="stat-fill energy" id="energyBar"></div>
-                </div>
-                <span id="energyValue">100%</span>
-            </div>
-        </div>
-        
-        <div class="actions-container">
-            <button class="action-btn" id="feedBtn">Feed</button>
-            <button class="action-btn" id="playBtn">Play</button>
-            <button class="action-btn" id="sleepBtn">Sleep</button>
-            <button class="action-btn" id="cleanBtn">Clean</button>
-            <button class="action-btn" id="resetBtn">Restart</button>
-        </div>
-        
-        <div class="game-info">
-            <p>Click on the pet to interact with it!</p>
-        </div>
+
+        <p class="game-info">Click on the pet to interact with it!</p>
     </div>
-    
+
+    <!-- Game over dialog (styled like a little device face) -->
     <div id="gameOverModal" class="modal">
         <div class="modal-content">
             <h2>Game Over</h2>
@@ -88,7 +85,7 @@
             <button id="restartBtn" class="action-btn">Restart Game</button>
         </div>
     </div>
-    
+
     <script src="script.js"></script>
 </body>
 </html>

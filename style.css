@@ -1,161 +1,308 @@
+/* ===================================================================
+   Virtual Pet Tamagotchi — handheld device styling
+   (All element IDs used by script.js are preserved in index.html.)
+   =================================================================== */
+
+* {
+    box-sizing: border-box;
+}
+
 body {
-    font-family: 'Comic Sans MS', cursive, sans-serif;
-    background-color: #f0f8ff;
-    text-align: center;
-    padding: 20px;
+    margin: 0;
+    min-height: 100vh;
+    padding: 24px 16px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    font-family: 'Press Start 2P', 'Courier New', monospace;
+    background: linear-gradient(180deg, #d7ecf3 0%, #c2dde8 55%, #b4d3df 100%);
 }
 
-.container {
-    max-width: 600px;
-    margin: 0 auto;
-    background-color: white;
-    border-radius: 15px;
-    padding: 20px;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+.tamagotchi {
+    width: 360px;
+    max-width: 100%;
 }
 
-h1 {
-    color: #ff6b6b;
-    margin-bottom: 20px;
+/* ---------------- Plastic shell ---------------- */
+
+.device {
+    position: relative;
+    background: linear-gradient(165deg, #ffffff 0%, #f4f6f9 45%, #e2e5ea 100%);
+    border-radius: 30px 30px 48px 48px;
+    padding: 14px 16px 20px;
+    box-shadow: 0 12px 26px rgba(35, 60, 75, 0.35),
+                inset 0 2px 5px rgba(255, 255, 255, 0.95);
 }
 
-.pet-container {
-    margin: 20px 0;
+/* Subtle hinge seam across the top, like a flip-open toy */
+.device::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 18px;
+    right: 18px;
+    height: 3px;
+    border-radius: 3px;
+    background: #dfe2e6;
+}
+
+/* ---------------- LCD screen ---------------- */
+
+.screen-bezel {
+    background: linear-gradient(#ced3da, #b7bcc5);
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35),
+                0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.screen {
+    position: relative;
+    background: linear-gradient(#c9d4a8 0%, #bcc795 100%);
+    border-radius: 8px;
+    padding: 12px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-height: 300px;
+    color: #2c3520;
+    overflow: hidden;
+}
+
+/* Faint scanlines for that LCD feel */
+.screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+        rgba(0, 0, 0, 0.045) 0 1px,
+        transparent 1px 3px
+    );
+    pointer-events: none;
 }
 
 .pet {
-    width: 150px;
-    height: 150px;
-    margin: 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
+    flex: 1;
+    width: 100%;
 }
 
 .pet-sprite {
     width: 100px;
     height: 100px;
-    background-color: #ffd93d;
-    border: 3px solid #ff9e6d;
-    border-radius: 4px;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    image-rendering: pixelated;
+    cursor: pointer;
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
-    /* Ensure it's visible even if sprite is missing */
-    min-width: 100px;
-    min-height: 100px;
 }
 
-.pet-selector {
-    margin: 20px 0;
-    padding: 15px;
-    background-color: #f8f9fa;
-    border-radius: 10px;
+.status-message {
+    margin: 0;
+    font-size: 8px;
+    line-height: 1.5;
+    letter-spacing: 0.5px;
+    text-align: center;
+    min-height: 24px;
+    max-width: 96%;
+    word-break: break-word;
 }
 
-.pet-selector h3 {
-    margin-top: 0;
-    color: #333;
-}
+/* ---------------- Status meters (inside the LCD) ---------------- */
 
-.pet-options {
+.stats-panel {
+    width: 100%;
     display: flex;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.pet-btn {
-    background-color: #4ecdc4;
-    color: white;
-    border: none;
-    padding: 10px 15px;
-    border-radius: 20px;
-    cursor: pointer;
-    font-weight: bold;
-    transition: all 0.3s;
-}
-
-.pet-btn:hover {
-    transform: scale(1.05);
-    background-color: #3aa89e;
-}
-
-.pet-btn.active {
-    background-color: #ff6b6b;
-    box-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
-}
-
-.stats-container {
-    margin: 20px 0;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 4px;
 }
 
 .stat {
-    margin: 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 7px;
+}
+
+.stat label {
+    min-width: 60px;
+    color: #3d4b2c;
+    letter-spacing: 0.5px;
 }
 
 .stat-bar {
-    width: 100%;
-    height: 20px;
-    background-color: #e0e0e0;
-    border-radius: 10px;
+    flex: 1;
+    height: 9px;
+    background: #a3ae83;
+    border-radius: 2px;
     overflow: hidden;
-    margin: 5px 0;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
 .stat-fill {
     height: 100%;
-    width: 100%;
-    transition: width 0.5s ease;
+    background: #3f4d2c;
+    transition: width 0.3s linear;
 }
 
-.hunger { background-color: #ff6b6b; }
-.happiness { background-color: #4ecdc4; }
-.health { background-color: #45b7d1; }
-.energy { background-color: #96ceb4; }
+.stat-value {
+    min-width: 38px;
+    text-align: right;
+    font-size: 7px;
+    color: #2c3520;
+}
 
-.actions-container {
-    margin: 20px 0;
+/* ---------------- Hardware buttons ---------------- */
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
 }
 
 .action-btn {
-    background-color: #ff6b6b;
-    color: white;
+    position: relative;
+    min-width: 86px;
+    padding: 13px 6px 10px;
     border: none;
-    padding: 10px 15px;
-    margin: 5px;
-    border-radius: 20px;
+    border-radius: 22px;
     cursor: pointer;
-    font-weight: bold;
-    transition: all 0.3s;
+    font-family: inherit;
+    font-size: 8px;
+    color: #4a505b;
+    letter-spacing: 0.5px;
+    background: linear-gradient(#ffffff, #dfe3ea);
+    box-shadow: 0 2px 0 #adb4bf,
+                0 4px 7px rgba(40, 60, 80, 0.2),
+                inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
 .action-btn:hover {
-    transform: scale(1.05);
-    background-color: #ff5252;
+    background: linear-gradient(#ffffff, #d4dae2);
+}
+
+.action-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 #adb4bf,
+                0 2px 4px rgba(40, 60, 80, 0.2),
+                inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+
+/* Small colored icon dot above each label, like the real device */
+.action-btn::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #c8ced6;
+}
+
+#feedBtn::before { background: #e97f6d; }
+#playBtn::before { background: #5fb8ac; }
+#sleepBtn::before { background: #a99bd1; }
+#cleanBtn::before { background: #8fc98f; }
+
+.reset-btn {
+    width: 46px;
+    padding: 10px 0;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 8px;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+    background: linear-gradient(#a7aeb9, #8b93a1);
+    box-shadow: 0 2px 0 #6f7684,
+                inset 0 1px 2px rgba(255, 255, 255, 0.3);
+    transition: transform 0.08s ease;
+}
+
+.reset-btn:hover {
+    background: linear-gradient(#b0b7c2, #929aa8);
+}
+
+.reset-btn:active {
+    transform: translateY(1px);
+}
+
+/* ---------------- Pet selector (egg tray) ---------------- */
+
+.pet-selector {
+    margin-top: 20px;
+    width: 100%;
+    max-width: 360px;
+    padding: 14px 12px;
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 20px;
+}
+
+.pet-selector h3 {
+    margin: 0 0 12px;
+    font-size: 8px;
+    color: #4c6b7a;
+    text-align: center;
+    letter-spacing: 0.5px;
+}
+
+.pet-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 9px;
+}
+
+/* Egg-shaped buttons */
+.pet-btn {
+    min-width: 70px;
+    padding: 12px 6px;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 7px;
+    line-height: 1.4;
+    color: #7c715e;
+    background: #fffdf2;
+    border-radius: 50% 50% 44% 44%;
+    box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.9),
+                0 2px 4px rgba(60, 80, 95, 0.2);
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.pet-btn:hover {
+    background: #fff7e8;
+    transform: translateY(-2px);
+}
+
+.pet-btn.active {
+    background: #ffe9ef;
+    color: #c74f63;
+    box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.9),
+                0 0 10px rgba(255, 107, 107, 0.45);
 }
 
 .game-info {
-    margin-top: 20px;
-    color: #666;
+    margin: 16px 0 0;
+    font-size: 7px;
+    line-height: 1.6;
+    color: #5d7a8a;
+    text-align: center;
 }
 
-/* Ensure pet sprites display properly */
-.pet-sprite {
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-    min-width: 100px;
-    min-height: 100px;
-}
+/* ---------------- Game over dialog ---------------- */
 
-/* Modal styles */
 .modal {
     display: none;
     position: fixed;
@@ -163,26 +310,47 @@ h1 {
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: rgba(25, 40, 55, 0.7);
     z-index: 1000;
     justify-content: center;
     align-items: center;
 }
 
 .modal-content {
-    background-color: white;
-    padding: 30px;
-    border-radius: 10px;
+    position: relative;
+    background: linear-gradient(#ffffff, #f0f2f5);
+    border-radius: 26px 26px 40px 40px;
+    padding: 28px 22px;
+    max-width: 340px;
     text-align: center;
-    max-width: 400px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 10px 24px rgba(20, 35, 50, 0.4);
+}
+
+.modal-content::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 20px;
+    right: 20px;
+    height: 3px;
+    border-radius: 3px;
+    background: #e4e7ea;
 }
 
 .modal-content h2 {
+    font-size: 10px;
+    margin: 0 0 14px;
     color: #ff6b6b;
-    margin-top: 0;
 }
 
 .modal-content p {
-    margin-bottom: 20px;
+    font-size: 8px;
+    line-height: 1.7;
+    color: #5c6a76;
+    margin: 0 0 18px;
+}
+
+.modal-content .action-btn {
+    padding: 14px 18px;
+    font-size: 9px;
 }
