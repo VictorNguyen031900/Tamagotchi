@@ -11,6 +11,9 @@ let gameState = {
     actionTimer: null
 };
 
+// Per-pet stats store: each pet remembers its own hunger/happiness/health/energy
+let petStats = {};
+
 // DOM elements
 const hungerBar = document.getElementById('hungerBar');
 const happinessBar = document.getElementById('happinessBar');
@@ -97,12 +100,16 @@ function initGame() {
     
     // Set up pet selection (dropdown)
     petSelect.addEventListener('change', () => {
+        // Park the outgoing pet's stats before switching
+        saveCurrentPetStats();
         // Set current pet from the dropdown choice
         gameState.currentPet = petSelect.value;
+        // Bring in the new pet's own stats
+        loadPetStats(petSelect.value);
         // Save game state
         saveGameState();
-        // Update sprite
-        updatePetSprite();
+        // Update UI (bars, values and sprite)
+        updateUI();
     });
     
     // Set up restart buttons event listeners (modal "Restart Game" + anytime-restart confirmation)
@@ -123,6 +130,40 @@ function initGame() {
             hideConfirmReset();
         }
     });
+}
+
+/* ================= Per-pet stats helpers ================= */
+
+function defaultPetStats() {
+    return { hunger: 100, happiness: 100, health: 100, energy: 100 };
+}
+
+// Reset every available pet's stats to a fresh game
+function initPetStats() {
+    for (const pet of AVAILABLE_PETS) {
+        petStats[pet.id] = defaultPetStats();
+    }
+}
+
+// Copy the live gameState into the outgoing pet's entry
+function saveCurrentPetStats() {
+    petStats[gameState.currentPet] = {
+        hunger: gameState.hunger,
+        happiness: gameState.happiness,
+        health: gameState.health,
+        energy: gameState.energy
+    };
+}
+
+// Copy a pet's stored stats into gameState for play
+function loadPetStats(id) {
+    const s = petStats[id] || defaultPetStats();
+    gameState.hunger = s.hunger;
+    gameState.happiness = s.happiness;
+    gameState.health = s.health;
+    gameState.energy = s.energy;
+    // Don't carry over decay time from the previous pet
+    gameState.lastUpdate = Date.now();
 }
 
 // Update all stats
@@ -240,6 +281,9 @@ function restartGame() {
         gameState.currentPet = AVAILABLE_PETS[0].id;
         petSelect.value = gameState.currentPet;
     }
+
+    // Every pet starts a fresh game after a restart
+    initPetStats();
     
     // Update UI
     updateStats();
@@ -339,7 +383,8 @@ function saveGameState() {
             health: gameState.health,
             energy: gameState.energy,
             isAlive: gameState.isAlive,
-            currentPet: gameState.currentPet
+            currentPet: gameState.currentPet,
+            petStats: petStats
         }));
     } catch (e) {
         console.error('Failed to save game state:', e);
@@ -349,6 +394,7 @@ function saveGameState() {
 // Load game state from localStorage
 function loadGameState() {
     try {
+        initPetStats(); // every pet starts fresh unless a save says otherwise
         const savedState = localStorage.getItem('tamagotchiGameState');
         if (savedState) {
             const parsedState = JSON.parse(savedState);
@@ -360,6 +406,22 @@ function loadGameState() {
             gameState.currentPet = parsedState.currentPet || 'pet1';
             // Don't restore transient action state; the action timer doesn't survive a reload
             gameState.currentAction = 'idle';
+
+            // Merge saved per-pet stats, then treat the current pet's flat
+            // values as authoritative for it
+            if (parsedState.petStats) {
+                for (const [id, s] of Object.entries(parsedState.petStats)) {
+                    if (petStats[id]) {
+                        petStats[id] = { ...petStats[id], ...s };
+                    }
+                }
+            }
+            petStats[gameState.currentPet] = {
+                hunger: gameState.hunger,
+                happiness: gameState.happiness,
+                health: gameState.health,
+                energy: gameState.energy
+            };
         }
     } catch (e) {
         console.error('Failed to load game state:', e);
