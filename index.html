@@ -19,6 +19,8 @@
                 <div class="screen">
                     <div class="pet" id="pet">
                         <div id="petSprite" class="pet-sprite"></div>
+                        <!-- Messes are dropped here as absolutely-positioned divs (managed by script.js) -->
+                        <div class="poop-layer" id="poopLayer" aria-hidden="true"></div>
                     </div>
                     <p class="status-message" id="statusMessage">Welcome to your virtual pet!</p>
 
@@ -61,7 +63,7 @@
                 <button class="action-btn" id="feedBtn">Feed</button>
                 <button class="action-btn" id="playBtn">Play</button>
                 <button class="action-btn" id="sleepBtn">Sleep</button>
-                <button class="action-btn" id="cleanBtn">Clean</button>
+                <button class="action-btn" id="cleanBtn" title="Clean up messes">Clean</button>
             </div>
 
             <!-- Discreet reset key tucked into the shell corner -->

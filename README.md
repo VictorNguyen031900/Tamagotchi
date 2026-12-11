@@ -22,6 +22,7 @@ Stats decay in real time while you're away. Feed, play with, and clean your pet 
 | **9 collectable pets** | Pick from a dropdown of 9 unique sprite sets, each with their own persistent progress |
 | **Live stat simulation** | Hunger, happiness, health & energy decay every few seconds in real time |
 | **Interactive actions** | 🍽️ Feed, 🎮 Play, 💤 Sleep, 🧼 Clean — plus click the pet directly to play |
+| **💩 Poop mechanics** | Feed a few times and the pet leaves a mess on screen; leave it and health drains, feed over it and it gets sick — Clean removes it |
 | **Animated sprite states** | Idle / eating / happy / sleeping sprites swap automatically based on what's happening |
 | **Retro roaming** | The pet hops randomly across the screen in chunky old-school LCD steps, pausing between walks and while sleeping or dead |
 | **Persistence** | Full save/restore via `localStorage`, including per-pet stats and the selected pet |
@@ -33,10 +34,10 @@ Stats decay in real time while you're away. Feed, play with, and clean your pet 
 
 | Button | Effect | Sprite shown |
 |---|---|---|
-| **Feed** | +20 Hunger, +5 Energy | `eat.png` |
+| **Feed** | +20 Hunger, +5 Energy — refuses to eat while there's a mess (−8 Health instead) | `eat.png` |
 | **Play** | +15 Happiness, −10 Energy | `play.png` |
 | **Sleep** | +25 Energy, −5 Hunger | `sleep.png` |
-| **Clean** | +15 Health, +5 Happiness | `happy.png` |
+| **Clean** | +15 Health, +5 Happiness — also sweeps away every mess on screen | `happy.png` |
 
 The pet also dies when hunger or health reaches 0 — there's no way to cheat the simulation. 🙂
 
@@ -93,7 +94,6 @@ That's it — the dropdown and save system pick it up automatically.
 
 Things that would make this virtual pet even better:
 
-- **💩 Poop mechanics** — pets produce waste over time; leaving it lowers health (a must-have!)
 - **🌱 Evolution stages** — pets grow through baby → child → adult forms based on care history, like the original device
 - **🕹️ Mini-games** — memory or reaction mini-games that boost happiness more than plain play
 - **🎵 8-bit audio** — beeps, jingles and chiptune sound effects via the Web Audio API

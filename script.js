@@ -4,6 +4,8 @@ let gameState = {
     happiness: 100,
     health: 100,
     energy: 100,
+    poopCount: 0,      // messes currently on screen — each one needs cleaning up
+    mealTracker: 0,    // feeds since the last clean; a mess appears when it hits the threshold
     level: 1,
     xp: 0,
     isAlive: true,
@@ -44,6 +46,7 @@ const confirmResetModal = document.getElementById('confirmResetModal');
 const cancelResetBtn = document.getElementById('cancelResetBtn');
 const confirmResetBtn = document.getElementById('confirmResetBtn');
 const petElement = document.getElementById('pet'); // .pet — roaming area for the sprite
+const poopLayer = document.getElementById('poopLayer'); // .poop-layer — messes are dropped in here
 
 /* ===================================================================
    Pet wandering — the pet hops randomly across the screen in chunky,
@@ -167,6 +170,85 @@ function startWandering() {
 }
 
 /* ===================================================================
+   Poop mechanic — feed your pet a few times and it leaves a mess on
+   screen, just like the original handheld. While that's there its
+   health drains until you press Clean, and feeding on top of the mess
+   makes the pet sick instead. Messes are drawn with CSS (see .poop in
+   style.css), so no extra sprites are needed for any pet.
+   =================================================================== */
+const POOP = {
+    mealsBeforePoop: 2,          // feeds since the last clean before a mess appears
+    healthDecayPerSec: 0.35,     // extra health lost per second while dirty (scaled by level)
+    sickPenaltyPerFeed: -8       // health lost when the pet eats its own mess
+};
+
+let poops = []; // live DOM elements — one div per mess inside .poop-layer
+
+// Pick a spot for a new mess, away from existing ones. Spots near the
+// bottom of the walkable band are preferred so it looks like it fell
+// on the floor rather than floating mid-air.
+function makeRandomPoopSpot() {
+    const b = screenBounds();
+    let x = 0;
+    let y = 0;
+    for (let attempt = 0; attempt < 30; attempt++) {
+        x = Math.floor(Math.random() * (b.maxX / WALK.gridPx)) * WALK.gridPx;
+        const dropDistance = Math.round((8 + Math.random() * Math.max(12, b.maxY * 0.45)) / WALK.gridPx) * WALK.gridPx;
+        y = Math.min(b.maxY, Math.max(0, b.maxY - dropDistance));
+        x = Math.max(0, Math.min(x, b.maxX));
+        y = Math.max(0, Math.min(y, b.maxY));
+        const crowded = poops.some(el => {
+            const px = parseFloat(el.style.left);
+            const py = parseFloat(el.style.top);
+            return Math.hypot(x - px, y - py) < 26;
+        });
+        if (!crowded) break; // found an open spot (otherwise keep retrying)
+    }
+    return { x: x, y: y };
+}
+
+// Create one mess on screen at a random spot
+function addPoop() {
+    const spot = makeRandomPoopSpot();
+    const el = document.createElement('div');
+    el.className = 'poop pop-in';
+    el.style.left = spot.x + 'px';
+    el.style.top = spot.y + 'px';
+    poopLayer.appendChild(el);
+    poops.push(el);
+}
+
+// Rebuild the messes on screen to match the saved count
+// (used after loading a game or switching pets)
+function syncPoopElements() {
+    clearAllPoops();
+    for (let i = 0; i < gameState.poopCount; i++) addPoop();
+}
+
+// Wipe every mess off the screen without touching the stats
+function clearAllPoops() {
+    for (const el of poops) el.remove();
+    poops = [];
+}
+
+// Called when the meal tracker reaches the threshold — the pet "goes"
+function triggerPoop() {
+    gameState.poopCount++;
+    gameState.mealTracker = 0;
+    addPoop();
+    statusMessage.textContent = "Uh oh... it left a mess! Press Clean to clean up.";
+    saveGameState();
+}
+
+// Extra health cost while any mess is on screen (per second, before level scaling)
+function applyPoopDecay(timeDiffSeconds, decayMultiplier) {
+    if (gameState.poopCount > 0) {
+        gameState.health = Math.max(0,
+            gameState.health - timeDiffSeconds * POOP.healthDecayPerSec * decayMultiplier);
+    }
+}
+
+/* ===================================================================
    Pet catalogue — add, remove or reorder entries here to change the
    dropdown. Each pet needs a sprite folder at ./sprites/<id>/ containing
    idle.png, eat.png, happy.png, play.png, sleep.png and dead.png.
@@ -267,6 +349,13 @@ function initGame() {
     updatePetSprite();
 
     centerPetSprite();  // drop the pet in the middle of the screen
+
+    // A saved pet can still have food pending — if so, it goes right now
+    if (gameState.mealTracker >= POOP.mealsBeforePoop && gameState.poopCount === 0) {
+        triggerPoop();
+    }
+
+    syncPoopElements(); // recreate any messes this pet left behind on screen
     startWandering();   // let it roam until sleep or death
     
     // Set up intervals for stat decay
@@ -293,6 +382,8 @@ function initGame() {
         gameState.currentPet = petSelect.value;
         // Bring in the new pet's own stats
         loadPetStats(petSelect.value);
+        // Recreate any messes this pet left on screen before you last saw it
+        syncPoopElements();
         // Save game state
         saveGameState();
         // Update UI (bars, values and sprite)
@@ -325,7 +416,7 @@ function initGame() {
 /* ================= Per-pet stats helpers ================= */
 
 function defaultPetStats() {
-    return { hunger: 100, happiness: 100, health: 100, energy: 100, level: 1, xp: 0 };
+    return { hunger: 100, happiness: 100, health: 100, energy: 100, poopCount: 0, mealTracker: 0, level: 1, xp: 0 };
 }
 
 // Reset every available pet's stats to a fresh game
@@ -342,6 +433,8 @@ function saveCurrentPetStats() {
         happiness: gameState.happiness,
         health: gameState.health,
         energy: gameState.energy,
+        poopCount: gameState.poopCount,
+        mealTracker: gameState.mealTracker,
         level: gameState.level,
         xp: gameState.xp
     };
@@ -354,6 +447,8 @@ function loadPetStats(id) {
     gameState.happiness = s.happiness;
     gameState.health = s.health;
     gameState.energy = s.energy;
+    gameState.poopCount = s.poopCount || 0;
+    gameState.mealTracker = s.mealTracker || 0;
     // Level & experience are part of each pet's own progress too
     gameState.level = s.level || 1;
     gameState.xp = s.xp || 0;
@@ -372,7 +467,10 @@ function updateStats() {
     gameState.happiness = Math.max(0, gameState.happiness - (timeDiff * 0.3 * decayMult));
     gameState.health = Math.max(0, gameState.health - (timeDiff * 0.2 * decayMult));
     gameState.energy = Math.max(0, gameState.energy - (timeDiff * 0.4 * decayMult));
-    
+
+    // A mess on screen keeps eating health until it's cleaned up
+    applyPoopDecay(timeDiff, decayMult);
+
     gameState.lastUpdate = now;
     
     // Update UI
@@ -382,6 +480,7 @@ function updateStats() {
     if (gameState.hunger <= 0 || gameState.health <= 0) {
         gameState.isAlive = false;
         statusMessage.textContent = "Your pet has passed away... :(";
+        clearAllPoops(); // even messes go unclean in the afterlife
         // Update sprite to dead state
         updatePetSprite();
         // Show game over modal
@@ -477,6 +576,8 @@ function restartGame() {
         happiness: 100,
         health: 100,
         energy: 100,
+        poopCount: 0,
+        mealTracker: 0,
         level: 1,
         xp: 0,
         isAlive: true,
@@ -492,6 +593,8 @@ function restartGame() {
 
     // Keep the dropdown and the screen in sync with the revived pet
     petSelect.value = restartingPet;
+
+    clearAllPoops(); // a fresh start has no messes on screen
 
     // Update UI
     updateStats();
@@ -543,9 +646,15 @@ function performAction(action) {
     
     switch(action) {
         case 'feed':
-            hungerChange = 20;
-            energyChange = 5;
-            statusMessage.textContent = "Yum! That was delicious!";
+            if (gameState.poopCount > 0) {
+                // The pet refuses to eat its own mess — food makes it sick instead
+                healthChange = POOP.sickPenaltyPerFeed;
+                statusMessage.textContent = "Yuck! Don't eat before cleaning up!";
+            } else {
+                hungerChange = 20;
+                energyChange = 5;
+                statusMessage.textContent = "Yum! That was delicious!";
+            }
             break;
         case 'play':
             happinessChange = 15;
@@ -560,7 +669,11 @@ function performAction(action) {
         case 'clean':
             healthChange = 15;
             happinessChange = 5;
-            statusMessage.textContent = "Clean and fresh!";
+            if (gameState.poopCount > 0) {
+                statusMessage.textContent = "All cleaned up! That was a relief.";
+            } else {
+                statusMessage.textContent = "Clean and fresh!";
+            }
             break;
     }
     
@@ -574,6 +687,19 @@ function performAction(action) {
     const xpGain = XP.gainPerAction[action] || 0;
     if (xpGain > 0) {
         grantXp(xpGain);
+    }
+
+    // Feeding while clean pushes the mess meter toward an accident
+    if (action === 'feed' && gameState.poopCount === 0) {
+        gameState.mealTracker++;
+        if (gameState.mealTracker >= POOP.mealsBeforePoop) triggerPoop();
+    }
+
+    // Cleaning up sweeps away every mess and starts a fresh meal count
+    if (action === 'clean') {
+        gameState.poopCount = 0;
+        gameState.mealTracker = 0;
+        clearAllPoops();
     }
 
     // Save game state after action
@@ -601,6 +727,8 @@ function saveGameState() {
             energy: gameState.energy,
             level: gameState.level,
             xp: gameState.xp,
+            poopCount: gameState.poopCount,
+            mealTracker: gameState.mealTracker,
             isAlive: gameState.isAlive,
             currentPet: gameState.currentPet,
             petStats: petStats
@@ -621,6 +749,9 @@ function loadGameState() {
             gameState.happiness = parsedState.happiness || 100;
             gameState.health = parsedState.health || 100;
             gameState.energy = parsedState.energy || 100;
+            // Older saves have no mess data — start clean with an empty tracker
+            gameState.poopCount = Math.max(0, parsedState.poopCount || 0);
+            gameState.mealTracker = Math.max(0, parsedState.mealTracker || 0);
             // Older saves without a leveling system start at level 1, no xp
             gameState.level = Math.max(1, parsedState.level || 1);
             gameState.xp = Math.max(0, parsedState.xp || 0);
@@ -644,7 +775,9 @@ function loadGameState() {
                 health: gameState.health,
                 energy: gameState.energy,
                 level: gameState.level,
-                xp: gameState.xp
+                xp: gameState.xp,
+                poopCount: gameState.poopCount,
+                mealTracker: gameState.mealTracker
             };
         }
     } catch (e) {

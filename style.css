@@ -106,6 +106,60 @@ body {
     background-position: center;
 }
 
+/* ---------------- Messes (poop) ---------------- */
+
+/* All messes live on this layer, next to the roaming sprite */
+.poop-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* One chunky brown pile per accident — pure CSS, no new sprites needed.
+   script.js places each one with left/top in pixel steps. */
+.poop {
+    position: absolute;
+    width: 16px;
+    height: 8px;
+    background: #5c4630;
+    border-radius: 7px 7px 5px 5px;
+}
+
+/* Middle and top blobs stack onto the bottom one */
+.poop::before,
+.poop::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #5c4630;
+}
+
+.poop::before { /* middle blob — narrower */
+    bottom: 7px;
+    width: 12px;
+    height: 7px;
+    border-radius: 6px;
+}
+
+.poop::after { /* top blob, tilted like the classic 💩 icon */
+    bottom: 13px;
+    width: 9px;
+    height: 6px;
+    border-radius: 4px 5px 2px 3px;
+}
+
+/* Messes "plop" in when they appear (class added by script.js) */
+@keyframes poopPop {
+    from { transform: scale(0.15); }
+    to   { transform: scale(1); }
+}
+
+.poop.pop-in {
+    transform-origin: bottom center;
+    animation: poopPop 0.25s ease-out;
+}
+
 .status-message {
     margin: 0;
     font-size: 8px;
