@@ -1,6 +1,6 @@
 /* ===================================================================
    Virtual Pet Tamagotchi — handheld device styling
-   (All element IDs used by script.js are preserved in index.html.)
+   (All element IDs used by the js/ scripts are preserved in index.html.)
    =================================================================== */
 
 * {
@@ -91,7 +91,7 @@ body {
     position: relative; /* coordinate space the roaming sprite moves in */
 }
 
-/* The pet's position is driven by script.js, which strolls it around the screen */
+/* The pet's position is driven by js/wandering.js, which strolls it around the screen */
 .pet-sprite {
     width: 100px;
     height: 100px;
@@ -116,7 +116,7 @@ body {
 }
 
 /* One chunky brown pile per accident — pure CSS, no new sprites needed.
-   script.js places each one with left/top in pixel steps. */
+   js/poop.js places each one with left/top in pixel steps. */
 .poop {
     position: absolute;
     width: 16px;
@@ -149,7 +149,7 @@ body {
     border-radius: 4px 5px 2px 3px;
 }
 
-/* Messes "plop" in when they appear (class added by script.js) */
+/* Messes "plop" in when they appear (class added by js/poop.js) */
 @keyframes poopPop {
     from { transform: scale(0.15); }
     to   { transform: scale(1); }
@@ -452,7 +452,7 @@ body {
     background: #8fc98f; /* green dot = go ahead */
 }
 
-/* Brief glow over the stats panel when the pet levels up (toggled by script.js) */
+/* Brief glow over the stats panel when the pet levels up (toggled by js/leveling.js) */
 @keyframes levelUpFlash {
     0%   { filter: brightness(1); }
     30%  { filter: brightness(1.75); }

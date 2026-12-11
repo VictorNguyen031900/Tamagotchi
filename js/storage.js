@@ -1,0 +1,75 @@
+/* ===================================================================
+   storage.js — save / load game state to & from localStorage,
+   including the per-pet stats store. Older saves (before messes and
+   leveling existed) are merged with sensible defaults.
+
+   Uses gameState/petStats from state.js and initPetStats from pets.js.
+   =================================================================== */
+
+// Save game state to localStorage
+function saveGameState() {
+    try {
+        localStorage.setItem('tamagotchiGameState', JSON.stringify({
+            hunger: gameState.hunger,
+            happiness: gameState.happiness,
+            health: gameState.health,
+            energy: gameState.energy,
+            level: gameState.level,
+            xp: gameState.xp,
+            poopCount: gameState.poopCount,
+            mealTracker: gameState.mealTracker,
+            isAlive: gameState.isAlive,
+            currentPet: gameState.currentPet,
+            petStats: petStats
+        }));
+    } catch (e) {
+        console.error('Failed to save game state:', e);
+    }
+}
+
+// Load game state from localStorage
+function loadGameState() {
+    try {
+        initPetStats(); // every pet starts fresh unless a save says otherwise
+        const savedState = localStorage.getItem('tamagotchiGameState');
+        if (savedState) {
+            const parsedState = JSON.parse(savedState);
+            gameState.hunger = parsedState.hunger || 100;
+            gameState.happiness = parsedState.happiness || 100;
+            gameState.health = parsedState.health || 100;
+            gameState.energy = parsedState.energy || 100;
+            // Older saves have no mess data — start clean with an empty tracker
+            gameState.poopCount = Math.max(0, parsedState.poopCount || 0);
+            gameState.mealTracker = Math.max(0, parsedState.mealTracker || 0);
+            // Older saves without a leveling system start at level 1, no xp
+            gameState.level = Math.max(1, parsedState.level || 1);
+            gameState.xp = Math.max(0, parsedState.xp || 0);
+            gameState.isAlive = parsedState.isAlive !== false; // Default to true
+            gameState.currentPet = parsedState.currentPet || 'pet1';
+            // Don't restore transient action state; the action timer doesn't survive a reload
+            gameState.currentAction = 'idle';
+
+            // Merge saved per-pet stats, then treat the current pet's flat
+            // values as authoritative for it
+            if (parsedState.petStats) {
+                for (const [id, s] of Object.entries(parsedState.petStats)) {
+                    if (petStats[id]) {
+                        petStats[id] = { ...petStats[id], ...s };
+                    }
+                }
+            }
+            petStats[gameState.currentPet] = {
+                hunger: gameState.hunger,
+                happiness: gameState.happiness,
+                health: gameState.health,
+                energy: gameState.energy,
+                level: gameState.level,
+                xp: gameState.xp,
+                poopCount: gameState.poopCount,
+                mealTracker: gameState.mealTracker
+            };
+        }
+    } catch (e) {
+        console.error('Failed to load game state:', e);
+    }
+}

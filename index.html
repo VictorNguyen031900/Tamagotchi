@@ -19,7 +19,7 @@
                 <div class="screen">
                     <div class="pet" id="pet">
                         <div id="petSprite" class="pet-sprite"></div>
-                        <!-- Messes are dropped here as absolutely-positioned divs (managed by script.js) -->
+                        <!-- Messes are dropped here as absolutely-positioned divs (managed by js/poop.js) -->
                         <div class="poop-layer" id="poopLayer" aria-hidden="true"></div>
                     </div>
                     <p class="status-message" id="statusMessage">Welcome to your virtual pet!</p>
@@ -72,7 +72,7 @@
 
         <div class="pet-selector">
             <h3>Select Your Pet:</h3>
-            <!-- Pets are listed in AVAILABLE_PETS at the top of script.js -->
+            <!-- Pets are listed in AVAILABLE_PETS in js/pets.js -->
             <div class="select-wrap">
                 <select id="petSelect" aria-label="Choose a pet"></select>
             </div>
@@ -102,6 +102,17 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <!-- Game logic, split into focused modules (classic scripts — no build step needed).
+         Order matters only for readability; state.js must load first. -->
+    <script src="js/state.js"></script>     <!-- game state + DOM refs -->
+    <script src="js/wandering.js"></script><!-- pet roaming across the LCD -->
+    <script src="js/poop.js"></script>      <!-- messes & health drain -->
+    <script src="js/pets.js"></script>      <!-- catalogue, dropdown, per-pet stats -->
+    <script src="js/leveling.js"></script>  <!-- XP, level-ups, decay scaling -->
+    <script src="js/storage.js"></script>   <!-- localStorage save/load -->
+    <script src="js/ui.js"></script>        <!-- bars, sprite, modals -->
+    <script src="js/stats.js"></script>     <!-- stat decay tick + death check -->
+    <script src="js/actions.js"></script>   <!-- feed / play / sleep / clean -->
+    <script src="js/main.js"></script>      <!-- init, event wiring, restart -->
 </body>
 </html>

@@ -1,0 +1,40 @@
+/* ===================================================================
+   stats.js — the game's heartbeat: applies time-based stat decay on
+   every tick, extra health drain while there are messes on screen,
+   and checks whether the pet has died.
+
+   Called every 3s by initGame() in main.js. Uses gameState from
+   state.js plus leveling/poop/ui helpers.
+   =================================================================== */
+
+// Update all stats
+function updateStats() {
+    const now = Date.now();
+    const timeDiff = (now - gameState.lastUpdate) / 1000; // in seconds
+
+    // Decay stats over time; each level above 1 slows this down (capped)
+    const decayMult = currentDecayMultiplier();
+    gameState.hunger = Math.max(0, gameState.hunger - (timeDiff * 0.5 * decayMult));
+    gameState.happiness = Math.max(0, gameState.happiness - (timeDiff * 0.3 * decayMult));
+    gameState.health = Math.max(0, gameState.health - (timeDiff * 0.2 * decayMult));
+    gameState.energy = Math.max(0, gameState.energy - (timeDiff * 0.4 * decayMult));
+
+    // A mess on screen keeps eating health until it's cleaned up
+    applyPoopDecay(timeDiff, decayMult);
+
+    gameState.lastUpdate = now;
+
+    // Update UI
+    updateUI();
+
+    // Check if pet is still alive
+    if (gameState.hunger <= 0 || gameState.health <= 0) {
+        gameState.isAlive = false;
+        statusMessage.textContent = "Your pet has passed away... :(";
+        clearAllPoops(); // even messes go unclean in the afterlife
+        // Update sprite to dead state
+        updatePetSprite();
+        // Show game over modal
+        showGameOverModal();
+    }
+}

@@ -62,8 +62,18 @@ Then visit `http://localhost:8080`.
 ```
 Tamagotchi/
 ├── index.html          # Game layout, device shell & modals
-├── script.js           # All game logic (stats, actions, saves, sprites)
 ├── style.css           # Handheld-device styling, LCD effect, pixel font fallbacks
+├── js/                 # All game logic, split into focused modules
+│   ├── state.js        # Shared game state + DOM element references
+│   ├── wandering.js    # Pet roaming across the screen
+│   ├── poop.js         # Messes & the extra health drain they cause
+│   ├── pets.js         # Pet catalogue, dropdown & per-pet stats store
+│   ├── leveling.js     # XP, level-ups & decay scaling
+│   ├── storage.js      # localStorage save/load (incl. per-pet progress)
+│   ├── ui.js           # Stat bars, sprite rendering & modals
+│   ├── stats.js        # Stat decay tick + death check
+│   ├── actions.js      # Feed / play / sleep / clean effects
+│   └── main.js         # Boot: initGame(), event wiring & restart
 ├── LICENSE             # Apache License 2.0
 └── sprites/            # Pet sprite sets — add more here (see below)
     ├── pet1/ … pet9/   # Each folder needs these PNG files:
@@ -79,7 +89,7 @@ Tamagotchi/
 
 1. Drop a folder named `pet10` (or any new ID) into `sprites/`.
 2. Add all six PNG files listed above to it.
-3. Register it in the `AVAILABLE_PETS` array at the top of [`script.js`](script.js):
+3. Register it in the `AVAILABLE_PETS` array in [`js/pets.js`](js/pets.js):
 
 ```js
 const AVAILABLE_PETS = [
