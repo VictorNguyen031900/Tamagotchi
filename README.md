@@ -27,6 +27,7 @@ Stats decay in real time while you're away. Feed, play with, and clean your pet 
 | **Retro roaming** | The pet hops randomly across the screen in chunky old-school LCD steps, pausing between walks and while sleeping or dead |
 | **Persistence** | Full save/restore via `localStorage`, including per-pet stats and the selected pet |
 | **Retro LCD shell** | Green-tinted screen with scanline overlay, plastic-device bezel, and a pixel font |
+| **8-bit audio** | Chiptune beeps, jingles & fanfares synthesized live via the Web Audio API — no sound files, offline-friendly; toggle with the discreet SND key on the shell (your preference is saved) |
 | **Game over & restart** | Death when hunger or health hits 0, with a Game Over dialog and an anytime-reset button (with confirmation) |
 | **Graceful fallbacks** | A generated placeholder sprite shows up instead of broken images if a PNG is missing |
 
@@ -64,6 +65,7 @@ Tamagotchi/
 ├── index.html          # Game layout, device shell & modals
 ├── style.css           # Handheld-device styling, LCD effect, pixel font fallbacks
 ├── js/                 # All game logic, split into focused modules
+│   ├── sound.js        # Chiptune SFX engine, synthesized live via Web Audio
 │   ├── state.js        # Shared game state + DOM element references
 │   ├── wandering.js    # Pet roaming across the screen
 │   ├── poop.js         # Messes & the extra health drain they cause
@@ -106,7 +108,6 @@ Things that would make this virtual pet even better:
 
 - **🌱 Evolution stages** — pets grow through baby → child → adult forms based on care history, like the original device
 - **🕹️ Mini-games** — memory or reaction mini-games that boost happiness more than plain play
-- **🎵 8-bit audio** — beeps, jingles and chiptune sound effects via the Web Audio API
 - **🌙 Day/night cycle** — pets get tired at night; sleep only works after a certain age
 - **📜 Care history & achievements** — an event log plus milestones ("Survived 7 days!", "Fed 100 meals")
 - **🔔 Notifications** — browser notifications when hunger gets critical while you're away
