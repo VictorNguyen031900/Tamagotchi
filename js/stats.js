@@ -9,6 +9,8 @@
 
 // Update all stats
 function updateStats() {
+    if (!gameState.isAlive) return; // once dead, nothing decays and the death block must never re-fire
+
     const now = Date.now();
     const timeDiff = (now - gameState.lastUpdate) / 1000; // in seconds
 
@@ -30,6 +32,7 @@ function updateStats() {
     // Check if pet is still alive
     if (gameState.hunger <= 0 || gameState.health <= 0) {
         gameState.isAlive = false;
+        SFX.gameOver(); // slow minor descent as the screen fades to dead-pet
         showStatusMessage("Your pet has passed away... :(", { persist: true });
         clearAllPoops(); // even messes go unclean in the afterlife
         // Update sprite to dead state

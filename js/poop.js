@@ -68,6 +68,7 @@ function triggerPoop() {
     gameState.poopCount++;
     gameState.mealTracker = 0;
     addPoop();
+    SFX.poop(); // noisy "plop" as it lands, sad wobble right after
     showStatusMessage("Uh oh... it left a mess! Press Clean to clean up.");
     saveGameState();
 }

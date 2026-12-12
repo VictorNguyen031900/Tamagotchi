@@ -56,6 +56,7 @@ function updateCurrentPetLabel() {
 function selectPet(id) {
     // Tapping the pet you're already playing just closes the picker
     if (id === gameState.currentPet) {
+        SFX.select(); // it's still a confirm — close the picker with the usual blip
         hidePetPicker();
         return;
     }
@@ -75,8 +76,9 @@ function selectPet(id) {
     // Show the new pet in the middle of the screen
     centerPetSprite();
 
-    // Refresh the label, then close the picker
+    // Refresh the label, confirm with a coin-style blip, then close the picker
     updateCurrentPetLabel();
+    SFX.select();
     hidePetPicker();
 }
 

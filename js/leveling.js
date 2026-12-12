@@ -36,6 +36,7 @@ function grantXp(amount) {
 
 // Status message + a brief glow over the stats panel when a level-up happens
 function celebrateLevelUp() {
+    SFX.levelUp();
     const petEntry = AVAILABLE_PETS.find(p => p.id === gameState.currentPet);
     const petName = petEntry ? petEntry.name : 'Your pet';
     showStatusMessage(`${petName} leveled up to Level ${gameState.level}! Stat decay slowed a bit.`);

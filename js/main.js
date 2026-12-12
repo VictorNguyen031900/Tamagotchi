@@ -55,6 +55,10 @@ function initGame() {
     restartBtn.addEventListener('click', restartGame);
     resetBtn.addEventListener('click', showConfirmReset);
 
+    // Sound button toggles the chiptune effects (see js/sound.js) and reflects any saved mute preference
+    soundBtn.addEventListener('click', toggleSound);
+    syncSoundButton();
+
     // Restart confirmation dialog: cancel, confirm, backdrop click, or Escape all close it
     cancelResetBtn.addEventListener('click', hideConfirmReset);
     confirmResetBtn.addEventListener('click', () => {
@@ -72,6 +76,21 @@ function initGame() {
             hidePetPicker();
         }
     });
+}
+
+/* Sound button helpers */
+
+// Flip the mute state and keep the little SND key's look/label in sync
+function toggleSound() {
+    const nowMuted = SFX.toggleMuted();
+    soundBtn.classList.toggle('muted', nowMuted);
+    soundBtn.title = nowMuted ? 'Turn sound on' : 'Turn sound off';
+    soundBtn.setAttribute('aria-label', soundBtn.title);
+}
+
+// Reflect the stored mute preference when the page boots
+function syncSoundButton() {
+    soundBtn.classList.toggle('muted', SFX.isMuted());
 }
 
 // Restart game — revives the current pet only; every other pet keeps
@@ -114,6 +133,7 @@ function restartGame() {
 
     // Greet the revived pet — otherwise the old "passed away" notice lingers
     showStatusMessage('Welcome back!');
+    SFX.revive();
 
     // Update UI
     updateStats();

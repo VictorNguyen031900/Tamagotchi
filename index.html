@@ -69,6 +69,9 @@
 
             <!-- Discreet reset key tucked into the shell corner -->
             <button class="reset-btn" id="resetBtn" title="Restart game" aria-label="Restart game">RST</button>
+
+            <!-- Discreet sound on/off key, mirrored onto the other shell corner -->
+            <button class="sound-btn" id="soundBtn" title="Turn sound off" aria-label="Turn sound off">SND</button>
         </div>
 
         <div class="pet-selector">
@@ -115,6 +118,7 @@
 
     <!-- Game logic, split into focused modules (classic scripts — no build step needed).
          Order matters only for readability; state.js must load first. -->
+    <script src="js/sound.js"></script>      <!-- chiptune SFX, synthesized live via Web Audio -->
     <script src="js/state.js"></script>     <!-- game state + DOM refs -->
     <script src="js/wandering.js"></script><!-- pet roaming across the LCD -->
     <script src="js/poop.js"></script>      <!-- messes & health drain -->
