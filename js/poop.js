@@ -6,7 +6,7 @@
    .poop in style.css), so no extra sprites are needed for any pet.
 
    Uses POOP config, screenBounds()/WALK from wandering.js and
-   gameState/statusMessage/saveGameState from state.js & storage.js.
+   gameState/showStatusMessage/saveGameState from state.js & storage.js.
    =================================================================== */
 const POOP = {
     mealsBeforePoop: 2,          // feeds since the last clean before a mess appears
@@ -68,7 +68,7 @@ function triggerPoop() {
     gameState.poopCount++;
     gameState.mealTracker = 0;
     addPoop();
-    statusMessage.textContent = "Uh oh... it left a mess! Press Clean to clean up.";
+    showStatusMessage("Uh oh... it left a mess! Press Clean to clean up.");
     saveGameState();
 }
 

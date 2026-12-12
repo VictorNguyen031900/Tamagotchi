@@ -30,7 +30,7 @@ function updateStats() {
     // Check if pet is still alive
     if (gameState.hunger <= 0 || gameState.health <= 0) {
         gameState.isAlive = false;
-        statusMessage.textContent = "Your pet has passed away... :(";
+        showStatusMessage("Your pet has passed away... :(", { persist: true });
         clearAllPoops(); // even messes go unclean in the afterlife
         // Update sprite to dead state
         updatePetSprite();

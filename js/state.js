@@ -54,3 +54,31 @@ const cancelResetBtn = document.getElementById('cancelResetBtn');
 const confirmResetBtn = document.getElementById('confirmResetBtn');
 const petElement = document.getElementById('pet'); // .pet — roaming area for the sprite
 const poopLayer = document.getElementById('poopLayer'); // .poop-layer — messes are dropped in here
+
+/* Status-message pop-ups -----------------------------------------------------
+   Transient status lines fade out automatically after a couple of seconds.
+   Pass `persist: true` to keep one up until it's replaced (death notices). */
+const STATUS_FADE_MS = 400;    // opacity transition length before a line is wiped
+let statusMessageTimer = null; // pending auto-clear for the current pop-up
+
+function showStatusMessage(text, { delayMs = 2000, persist = false } = {}) {
+    // Replacing a pop-up also cancels any clear that's queued or in flight
+    if (statusMessageTimer !== null) {
+        clearTimeout(statusMessageTimer);
+        statusMessageTimer = null;
+    }
+    statusMessage.classList.remove('status-fade-out');
+    statusMessage.textContent = text;
+
+    if (!persist && delayMs > 0) {
+        // Fade out, then wipe the line once the transition has finished
+        statusMessageTimer = setTimeout(() => {
+            statusMessage.classList.add('status-fade-out');
+            statusMessageTimer = setTimeout(() => {
+                statusMessage.textContent = '';
+                statusMessage.classList.remove('status-fade-out');
+                statusMessageTimer = null;
+            }, STATUS_FADE_MS);
+        }, delayMs);
+    }
+}

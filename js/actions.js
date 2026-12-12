@@ -44,30 +44,30 @@ function performAction(action) {
             if (gameState.poopCount > 0) {
                 // The pet refuses to eat its own mess — food makes it sick instead
                 healthChange = POOP.sickPenaltyPerFeed;
-                statusMessage.textContent = "Yuck! Don't eat before cleaning up!";
+                showStatusMessage("Yuck! Don't eat before cleaning up!");
             } else {
                 hungerChange = 20;
                 energyChange = 5;
-                statusMessage.textContent = "Yum! That was delicious!";
+                showStatusMessage("Yum! That was delicious!");
             }
             break;
         case 'play':
             happinessChange = 15;
             energyChange = -10;
-            statusMessage.textContent = "That was so much fun!";
+            showStatusMessage("That was so much fun!");
             break;
         case 'sleep':
             energyChange = 25;
             hungerChange = -5;
-            statusMessage.textContent = "Zzz... I feel refreshed!";
+            showStatusMessage("Zzz... I feel refreshed!");
             break;
         case 'clean':
             healthChange = 15;
             happinessChange = 5;
             if (gameState.poopCount > 0) {
-                statusMessage.textContent = "All cleaned up! That was a relief.";
+                showStatusMessage("All cleaned up! That was a relief.");
             } else {
-                statusMessage.textContent = "Clean and fresh!";
+                showStatusMessage("Clean and fresh!");
             }
             break;
     }

@@ -169,6 +169,12 @@ body {
     min-height: 24px;
     max-width: 96%;
     word-break: break-word;
+    transition: opacity 0.4s ease-out; /* pop-ups fade out when cleared */
+}
+
+/* Added by js/state.js right before a message is wiped */
+.status-message.status-fade-out {
+    opacity: 0;
 }
 
 /* ---------------- Status meters (inside the LCD) ---------------- */

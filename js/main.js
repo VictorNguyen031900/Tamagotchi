@@ -9,6 +9,9 @@
 function initGame() {
     // Load saved game state or use defaults
     loadGameState();
+
+    // Greet the player on page load — fades out on its own like every other pop-up
+    showStatusMessage('Welcome to your virtual pet!');
     buildPetDropdown(); // sync the dropdown with the catalogue + saved pet
     updateStats();
     updatePetSprite();
@@ -115,6 +118,9 @@ function restartGame() {
     petSelect.value = restartingPet;
 
     clearAllPoops(); // a fresh start has no messes on screen
+
+    // Greet the revived pet — otherwise the old "passed away" notice lingers
+    showStatusMessage('Welcome back!');
 
     // Update UI
     updateStats();

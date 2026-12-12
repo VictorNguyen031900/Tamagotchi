@@ -4,7 +4,7 @@
    your pet cared for is how it actually grows.
 
    Tune these numbers to change the pace of progression. Uses
-   gameState/statusMessage/statsPanel from state.js & pets.js.
+   gameState/showStatusMessage/statsPanel from state.js & pets.js.
    =================================================================== */
 const XP = {
     // Experience granted by each completed action
@@ -38,7 +38,7 @@ function grantXp(amount) {
 function celebrateLevelUp() {
     const petEntry = AVAILABLE_PETS.find(p => p.id === gameState.currentPet);
     const petName = petEntry ? petEntry.name : 'Your pet';
-    statusMessage.textContent = `${petName} leveled up to Level ${gameState.level}! Stat decay slowed a bit.`;
+    showStatusMessage(`${petName} leveled up to Level ${gameState.level}! Stat decay slowed a bit.`);
 
     statsPanel.classList.add('level-up-flash');
     setTimeout(() => statsPanel.classList.remove('level-up-flash'), 900);
