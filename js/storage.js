@@ -46,6 +46,11 @@ function loadGameState() {
             gameState.xp = Math.max(0, parsedState.xp || 0);
             gameState.isAlive = parsedState.isAlive !== false; // Default to true
             gameState.currentPet = parsedState.currentPet || 'pet1';
+            // A saved pet removed from AVAILABLE_PETS falls back to the first entry,
+            // like it used to when the dropdown rebuilt itself on every load
+            if (!AVAILABLE_PETS.some(p => p.id === gameState.currentPet) && AVAILABLE_PETS.length > 0) {
+                gameState.currentPet = AVAILABLE_PETS[0].id;
+            }
             // Don't restore transient action state; the action timer doesn't survive a reload
             gameState.currentAction = 'idle';
 

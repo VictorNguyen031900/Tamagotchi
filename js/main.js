@@ -12,7 +12,7 @@ function initGame() {
 
     // Greet the player on page load — fades out on its own like every other pop-up
     showStatusMessage('Welcome to your virtual pet!');
-    buildPetDropdown(); // sync the dropdown with the catalogue + saved pet
+    buildPetPicker(); // rebuild the modal picker from the catalogue + saved pet
     updateStats();
     updatePetSprite();
 
@@ -42,23 +42,13 @@ function initGame() {
         }
     });
 
-    // Set up pet selection (dropdown)
-    petSelect.addEventListener('change', () => {
-        // Park the outgoing pet's stats before switching
-        saveCurrentPetStats();
-        // Set current pet from the dropdown choice
-        gameState.currentPet = petSelect.value;
-        // Bring in the new pet's own stats
-        loadPetStats(petSelect.value);
-        // Recreate any messes this pet left on screen before you last saw it
-        syncPoopElements();
-        // Save game state
-        saveGameState();
-        // Update UI (bars, values and sprite)
-        updateUI();
+    // Set up pet selection (modal picker) — switching itself happens in selectPet()
+    openPetPickerBtn.addEventListener('click', showPetPicker);
+    cancelPetPickerBtn.addEventListener('click', hidePetPicker);
 
-        // Show the new pet in the middle of the screen
-        centerPetSprite();
+    // Clicking the backdrop closes the picker
+    petPickerModal.addEventListener('click', e => {
+        if (e.target === petPickerModal) hidePetPicker();
     });
 
     // Set up restart buttons event listeners (modal "Restart Game" + anytime-restart confirmation)
@@ -75,8 +65,11 @@ function initGame() {
         if (e.target === confirmResetModal) hideConfirmReset();
     });
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && confirmResetModal.style.display === 'flex') {
+        if (e.key !== 'Escape') return;
+        if (confirmResetModal.style.display === 'flex') {
             hideConfirmReset();
+        } else if (petPickerModal.style.display === 'flex') {
+            hidePetPicker();
         }
     });
 }
@@ -114,8 +107,8 @@ function restartGame() {
     // others remember exactly how you left them.
     petStats[restartingPet] = defaultPetStats();
 
-    // Keep the dropdown and the screen in sync with the revived pet
-    petSelect.value = restartingPet;
+    // Rebuild the picker to highlight the revived pet (and refresh its label)
+    buildPetPicker();
 
     clearAllPoops(); // a fresh start has no messes on screen
 

@@ -1,8 +1,8 @@
 /* ===================================================================
-   pets.js — pet catalogue, dropdown building & per-pet stats store.
+   pets.js — pet catalogue, modal picker building & per-pet stats store.
 
    Add, remove or reorder entries in AVAILABLE_PETS to change the
-   dropdown. Each pet needs a sprite folder at ./sprites/<id>/
+   picker. Each pet needs a sprite folder at ./sprites/<id>/
    containing idle.png, eat.png, happy.png, play.png, sleep.png and
    dead.png. A saved pet that was removed from this list falls back to
    the first entry instead of breaking the game.
@@ -19,20 +19,65 @@ const AVAILABLE_PETS = [
     { id: 'pet9', name: 'Dragon' }
 ];
 
-// Fill the dropdown from AVAILABLE_PETS and restore the saved choice
-function buildPetDropdown() {
-    petSelect.innerHTML = '';
+// Build the in-modal pet grid from AVAILABLE_PETS, marking the current pick
+function buildPetPicker() {
+    petList.innerHTML = '';
+
     for (const pet of AVAILABLE_PETS) {
-        const option = document.createElement('option');
-        option.value = pet.id;
-        option.textContent = pet.name;
-        petSelect.appendChild(option);
+        const item = document.createElement('li');
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'pet-card' + (pet.id === gameState.currentPet ? ' selected' : '');
+
+        // Little dot on the left, like the device's button icons
+        const dot = document.createElement('span');
+        dot.className = 'pet-card-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        card.appendChild(dot);
+        card.appendChild(document.createTextNode(pet.name));
+
+        // Tapping a card switches straight to that pet and closes the picker
+        card.addEventListener('click', () => selectPet(pet.id));
+
+        item.appendChild(card);
+        petList.appendChild(item);
     }
-    // Use the saved pet if it still exists in the catalogue, otherwise the first one
-    petSelect.value = AVAILABLE_PETS.some(p => p.id === gameState.currentPet)
-        ? gameState.currentPet
-        : (AVAILABLE_PETS[0] ? AVAILABLE_PETS[0].id : 'pet1');
-    gameState.currentPet = petSelect.value;
+
+    updateCurrentPetLabel();
+}
+
+// Keep the "Now playing" line in sync with gameState
+function updateCurrentPetLabel() {
+    const pet = AVAILABLE_PETS.find(p => p.id === gameState.currentPet);
+    currentPetLabel.textContent = 'Now playing: ' + (pet ? pet.name : gameState.currentPet);
+}
+
+// Switch to another pet, preserving each pet's own saved progress
+function selectPet(id) {
+    // Tapping the pet you're already playing just closes the picker
+    if (id === gameState.currentPet) {
+        hidePetPicker();
+        return;
+    }
+
+    // Park the outgoing pet's stats before switching
+    saveCurrentPetStats();
+    // Set current pet from the picker choice
+    gameState.currentPet = id;
+    // Bring in the new pet's own stats
+    loadPetStats(id);
+    // Recreate any messes this pet left on screen before you last saw it
+    syncPoopElements();
+    // Save game state, then update the UI (bars, values and sprite)
+    saveGameState();
+    updateUI();
+
+    // Show the new pet in the middle of the screen
+    centerPetSprite();
+
+    // Refresh the label, then close the picker
+    updateCurrentPetLabel();
+    hidePetPicker();
 }
 
 /* ================= Per-pet stats helpers ================= */

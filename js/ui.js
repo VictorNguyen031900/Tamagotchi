@@ -76,3 +76,13 @@ function showConfirmReset() {
 function hideConfirmReset() {
     confirmResetModal.style.display = 'none';
 }
+
+// Show / hide the pet picker modal (cards are rebuilt by js/pets.js)
+function showPetPicker() {
+    buildPetPicker(); // rebuild so the current pick is always highlighted
+    petPickerModal.style.display = 'flex';
+}
+
+function hidePetPicker() {
+    petPickerModal.style.display = 'none';
+}

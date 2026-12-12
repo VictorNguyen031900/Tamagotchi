@@ -19,7 +19,7 @@ Stats decay in real time while you're away. Feed, play with, and clean your pet 
 
 | Feature | Description |
 |---|---|
-| **9 collectable pets** | Pick from a dropdown of 9 unique sprite sets, each with their own persistent progress |
+| **9 collectable pets** | Pick from a modal picker of 9 unique sprite sets, each with their own persistent progress |
 | **Live stat simulation** | Hunger, happiness, health & energy decay every few seconds in real time |
 | **Interactive actions** | 🍽️ Feed, 🎮 Play, 💤 Sleep, 🧼 Clean — plus click the pet directly to play |
 | **💩 Poop mechanics** | Feed a few times and the pet leaves a mess on screen; leave it and health drains, feed over it and it gets sick — Clean removes it |
@@ -67,7 +67,7 @@ Tamagotchi/
 │   ├── state.js        # Shared game state + DOM element references
 │   ├── wandering.js    # Pet roaming across the screen
 │   ├── poop.js         # Messes & the extra health drain they cause
-│   ├── pets.js         # Pet catalogue, dropdown & per-pet stats store
+│   ├── pets.js         # Pet catalogue, modal picker & per-pet stats store
 │   ├── leveling.js     # XP, level-ups & decay scaling
 │   ├── storage.js      # localStorage save/load (incl. per-pet progress)
 │   ├── ui.js           # Stat bars, sprite rendering & modals
@@ -98,7 +98,7 @@ const AVAILABLE_PETS = [
 ];
 ```
 
-That's it — the dropdown and save system pick it up automatically.
+That's it — the picker and save system pick it up automatically.
 
 ## 🛠️ Roadmap / Future Ideas
 

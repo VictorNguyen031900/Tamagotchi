@@ -73,10 +73,9 @@
 
         <div class="pet-selector">
             <h3>Select Your Pet:</h3>
-            <!-- Pets are listed in AVAILABLE_PETS in js/pets.js -->
-            <div class="select-wrap">
-                <select id="petSelect" aria-label="Choose a pet"></select>
-            </div>
+            <!-- Shows who's playing; pets are listed in AVAILABLE_PETS in js/pets.js -->
+            <p class="current-pet" id="currentPetLabel"></p>
+            <button id="openPetPickerBtn" class="action-btn pet-picker-open" title="Open the pet picker">Change Pet</button>
         </div>
 
         <p class="game-info">Click on the pet to interact with it!</p>
@@ -94,6 +93,17 @@
         </div>
     </div>
 
+    <!-- Pet picker modal — replaced the old dropdown selection -->
+    <div id="petPickerModal" class="modal">
+        <div class="modal-content pet-picker-content">
+            <h2>Choose a Pet</h2>
+            <p>Pick your virtual pal. Each pet has its own mood, stats and level.</p>
+            <!-- Cards are built from AVAILABLE_PETS by js/pets.js -->
+            <ul id="petList"></ul>
+            <button id="cancelPetPickerBtn" class="action-btn">Close</button>
+        </div>
+    </div>
+
     <!-- Game over dialog (styled like a little device face) -->
     <div id="gameOverModal" class="modal">
         <div class="modal-content">
@@ -108,7 +118,7 @@
     <script src="js/state.js"></script>     <!-- game state + DOM refs -->
     <script src="js/wandering.js"></script><!-- pet roaming across the LCD -->
     <script src="js/poop.js"></script>      <!-- messes & health drain -->
-    <script src="js/pets.js"></script>      <!-- catalogue, dropdown, per-pet stats -->
+    <script src="js/pets.js"></script>      <!-- catalogue, modal picker & per-pet stats -->
     <script src="js/leveling.js"></script>  <!-- XP, level-ups, decay scaling -->
     <script src="js/storage.js"></script>   <!-- localStorage save/load -->
     <script src="js/ui.js"></script>        <!-- bars, sprite, modals -->

@@ -39,7 +39,12 @@ const expValue = document.getElementById('expValue');
 const statsPanel = document.getElementById('statsPanel');
 const statusMessage = document.getElementById('statusMessage');
 const petSprite = document.getElementById('petSprite');
-const petSelect = document.getElementById('petSelect');
+// Pet picker modal refs
+const openPetPickerBtn = document.getElementById('openPetPickerBtn');
+const petPickerModal = document.getElementById('petPickerModal');
+const cancelPetPickerBtn = document.getElementById('cancelPetPickerBtn');
+const petList = document.getElementById('petList');
+const currentPetLabel = document.getElementById('currentPetLabel');
 const gameOverModal = document.getElementById('gameOverModal');
 const restartBtn = document.getElementById('restartBtn');
 
