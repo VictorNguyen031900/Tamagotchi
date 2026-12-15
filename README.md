@@ -13,7 +13,7 @@ Choose one of **9 pets**, then do your best to keep its four vital stats alive:
 - ❤️ **Health**
 - ⚡ **Energy**
 
-Stats decay in real time while you're away. Feed, play with, and clean your pet — but if hunger or health hits zero, it's game over. Your pet's progress is saved in your browser (`localStorage`), so switching pets never loses anyone else's stats.
+Stats decay in real time while you're away. Feed, play with, and clean your pet — but if hunger or health hits zero, it's game over. Caring for the pet also earns **gold coins**, which you can spend on snacks and permanent upgrades in the shop. Your pet's progress is saved in your browser (`localStorage`), so switching pets never loses anyone else's stats.
 
 ## ✨ Current Features
 
@@ -22,6 +22,7 @@ Stats decay in real time while you're away. Feed, play with, and clean your pet 
 | **9 collectable pets** | Pick from a modal picker of 9 unique sprite sets, each with their own persistent progress |
 | **Live stat simulation** | Hunger, happiness, health & energy decay every few seconds in real time |
 | **Interactive actions** | 🍽️ Feed, 🎮 Play, 💤 Sleep, 🧼 Clean — plus click the pet directly to play |
+| **💰 Gold economy** | Caring for your pet pays coins; spend them in the item shop on consumables and one-time upgrades — all per-pet and saved |
 | **💩 Poop mechanics** | Feed a few times and the pet leaves a mess on screen; leave it and health drains, feed over it and it gets sick — Clean removes it |
 | **Animated sprite states** | Idle / eating / happy / sleeping sprites swap automatically based on what's happening |
 | **Retro roaming** | The pet hops randomly across the screen in chunky old-school LCD steps, pausing between walks and while sleeping or dead |
@@ -33,14 +34,39 @@ Stats decay in real time while you're away. Feed, play with, and clean your pet 
 
 ### Actions & their effects
 
-| Button | Effect | Sprite shown |
-|---|---|---|
-| **Feed** | +20 Hunger, +5 Energy — refuses to eat while there's a mess (−8 Health instead) | `eat.png` |
-| **Play** | +15 Happiness, −10 Energy | `play.png` |
-| **Sleep** | +25 Energy, −5 Hunger | `sleep.png` |
-| **Clean** | +15 Health, +5 Happiness — also sweeps away every mess on screen | `happy.png` |
+| Button | Effect | Coins | Sprite shown |
+|---|---|---|---|
+| **Feed** | +20 Hunger, +5 Energy — refuses to eat while there's a mess (−8 Health instead) | +2g | `eat.png` |
+| **Play** | +15 Happiness, −10 Energy | +3g | `play.png` |
+| **Sleep** | +25 Energy, −5 Hunger | +1g | `sleep.png` |
+| **Clean** | +15 Health, +5 Happiness — also sweeps away every mess on screen | +4g | `happy.png` |
+
+Refusing to eat a mess and actions on a dead pet pay nothing.
 
 The pet also dies when hunger or health reaches 0 — there's no way to cheat the simulation. 🙂
+
+### 🪙 Gold & the item shop
+
+Every caring action pays a small amount of gold (see the table above) into that pet's wallet, which is shown on the **SHOP** key of the shell and inside the store. The **BAG** key opens your pet's carried items directly without visiting the shop — handy for topping up stats mid-playthrough.
+
+Items fall into two categories:
+
+| Item | Type | Price | Effect |
+|---|---|---|---|
+| Berry Snack | Consumable | 10g | +10 Hunger |
+| Happiness Candy | Consumable | 15g | +25 Happiness |
+| Energy Drink | Consumable | 20g | +30 Energy |
+| Deluxe Meal | Consumable | 25g | +40 Hunger, +5 Energy |
+| Medicine Kit | Consumable | 30g | +30 Health |
+| Toy Ball | Upgrade | 60g | Happiness drains half as fast |
+| Comfy Bed | Upgrade | 80g | Energy drains half as fast |
+| Organic Food Jar | Upgrade | 100g | Hunger drains half as fast; every future feed restores +5 extra |
+
+- **Consumables** are stackable — buy as many as you like, they land in the bag, and using one applies its boost instantly. The shop shows how much of each item you already carry so you don't double-stock up.
+- **Upgrades** are one-time buys (marked `OWNED` once purchased) whose effect lasts for that pet forever — decay multipliers are applied every stat tick, and the Organic Food Jar's feed bonus kicks in automatically whenever you feed.
+- Coins, the wallet, upgrade ownership and bag contents are all saved per-pet alongside stats, so switching pets swaps to that pet's own economy.
+
+Dead pets don't go shopping. 💀
 
 ## 🚀 Getting Started
 
@@ -71,6 +97,8 @@ Tamagotchi/
 │   ├── poop.js         # Messes & the extra health drain they cause
 │   ├── pets.js         # Pet catalogue, modal picker & per-pet stats store
 │   ├── leveling.js     # XP, level-ups & decay scaling
+│   ├── gold.js         # Gold economy — coin payouts & wallet grants
+│   ├── shop.js         # Item catalogue, store modal & bag
 │   ├── storage.js      # localStorage save/load (incl. per-pet progress)
 │   ├── ui.js           # Stat bars, sprite rendering & modals
 │   ├── stats.js        # Stat decay tick + death check
