@@ -233,6 +233,10 @@ body {
     align-items: center;
     gap: 10px;
     margin-top: 14px;
+
+    /* Bottom clearance for the RST / SND shell-corner keys below, so a wrapped
+       second key row (Clean · SHOP · BAG) never sits on top of them */
+    padding-bottom: 20px;
 }
 
 .action-btn {
@@ -550,4 +554,168 @@ body {
 
 .stats-panel.level-up-flash {
     animation: levelUpFlash 0.8s ease-out;
+}
+
+/* ---------------- Item shop & bag (SHOP key + store modal) ---------------- */
+
+/* Gold coin dot on the SHOP key, matching the other action keys' icons */
+#shopBtn::before { background: #e2b72c; }
+
+/* BAG key: satchel-green dot so it reads as a pouch next to the gold one */
+#bagBtn::before { background: #8fb370; }
+
+/* Wallet balance rides under the SHOP label — refreshed by js/ui.js */
+.gold-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 6px;
+    color: #926c1a;
+}
+
+/* Coin-gold amount inside the store's wallet line */
+.wallet-amount {
+    color: #926c1a;
+}
+
+/* Shelf / bag tab switcher — the open pane gets a warm gold tint */
+.shop-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.shop-tab {
+    padding: 9px 16px;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 7px;
+    color: #4a505b;
+    letter-spacing: 0.5px;
+    background: linear-gradient(#ffffff, #dfe3ea);
+    box-shadow: 0 2px 0 #adb4bf,
+                0 3px 6px rgba(40, 60, 80, 0.15),
+                inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    transition: background 0.08s ease, box-shadow 0.08s ease;
+}
+
+.shop-tab:hover {
+    background: linear-gradient(#ffffff, #d4dae2);
+}
+
+.shop-tab.active {
+    color: #7a621c;
+    background: linear-gradient(#fdf3d9, #f0e1b8);
+    box-shadow: 0 2px 0 #bfa76c,
+                0 3px 6px rgba(40, 60, 80, 0.15),
+                inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+
+/* One scrollable list per pane; only the active one is visible */
+.shop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 16px;
+    max-height: 235px; /* scrolls if the catalogue ever grows */
+    overflow-y: auto;
+}
+
+.shop-list.hidden {
+    display: none;
+}
+
+/* Flat card per item — light enough to read at a glance */
+.shop-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: linear-gradient(#ffffff, #edf0f4);
+    box-shadow: inset 0 1px 3px rgba(60, 75, 90, 0.08),
+                0 1px 2px rgba(40, 60, 80, 0.08);
+    text-align: left;
+}
+
+.shop-item-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.shop-item-name {
+    font-size: 7px;
+    color: #4a505b;
+    letter-spacing: 0.5px;
+}
+
+.shop-item-desc {
+    font-size: 6px;
+    line-height: 1.5;
+    color: #7d8894;
+}
+
+/* Price tag + button cluster on the right of each row */
+.shop-item-side {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.shop-item-price {
+    font-size: 7px;
+    color: #926c1a;
+    white-space: nowrap;
+}
+
+/* Chunky BUY / USE key in warm gold so it reads as "spend coins" */
+.shop-item-btn {
+    min-width: 48px;
+    padding: 7px 10px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 6.5px;
+    color: #6d510a;
+    letter-spacing: 0.5px;
+    background: linear-gradient(#ffd93d, #eab724);
+    box-shadow: 0 2px 0 #c89b1b,
+                inset 0 1px 2px rgba(255, 255, 255, 0.6);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.shop-item-btn:hover {
+    background: linear-gradient(#ffe14f, #f3c229);
+}
+
+.shop-item-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 #c89b1b,
+                inset 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+/* Owned-upgrade marker in place of a buy button */
+.shop-owned-tag {
+    padding: 7px 10px;
+    border-radius: 12px;
+    font-size: 6.5px;
+    color: #5d8a6b;
+    letter-spacing: 0.5px;
+    background: linear-gradient(#eef6f1, #cfdfd2);
+}
+
+/* Bag empties out with a friendly line instead of silence */
+.bag-empty {
+    margin: 0;
+    padding: 12px 4px;
+    font-size: 7px;
+    color: #7d8894;
+    text-align: center;
 }

@@ -85,7 +85,7 @@ function selectPet(id) {
 /* ================= Per-pet stats helpers ================= */
 
 function defaultPetStats() {
-    return { hunger: 100, happiness: 100, health: 100, energy: 100, poopCount: 0, mealTracker: 0, level: 1, xp: 0 };
+    return { hunger: 100, happiness: 100, health: 100, energy: 100, poopCount: 0, mealTracker: 0, level: 1, xp: 0, gold: 0, inventory: {} };
 }
 
 // Reset every available pet's stats to a fresh game
@@ -105,7 +105,10 @@ function saveCurrentPetStats() {
         poopCount: gameState.poopCount,
         mealTracker: gameState.mealTracker,
         level: gameState.level,
-        xp: gameState.xp
+        xp: gameState.xp,
+        // Wallet & items are per-pet too — each pet carries its own purse and stuff
+        gold: gameState.gold,
+        inventory: gameState.inventory
     };
 }
 
@@ -121,6 +124,9 @@ function loadPetStats(id) {
     // Level & experience are part of each pet's own progress too
     gameState.level = s.level || 1;
     gameState.xp = s.xp || 0;
+    // Wallet & items travel with the pet as well
+    gameState.gold = s.gold || 0;
+    gameState.inventory = Object.assign({}, s.inventory || {});
     // Don't carry over decay time from the previous pet
     gameState.lastUpdate = Date.now();
 }

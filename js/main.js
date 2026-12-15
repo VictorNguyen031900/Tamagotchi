@@ -51,6 +51,24 @@ function initGame() {
         if (e.target === petPickerModal) hidePetPicker();
     });
 
+    // Shop key opens the store; tab buttons switch between shelf and bag
+    shopBtn.addEventListener('click', showShop);
+    closeShopBtn.addEventListener('click', hideShop);
+    shopTabBuy.addEventListener('click', () => setActiveShopTab('shop'));
+    shopTabBag.addEventListener('click', () => setActiveShopTab('bag'));
+
+    // Clicking the backdrop closes the store too
+    shopModal.addEventListener('click', e => {
+        if (e.target === shopModal) hideShop();
+    });
+
+    // BAG key opens this pet's inventory straight from its own modal — no trip to the shop
+    bagBtn.addEventListener('click', showInventory);
+    closeBagBtn.addEventListener('click', hideInventory);
+    bagModal.addEventListener('click', e => {
+        if (e.target === bagModal) hideInventory();
+    });
+
     // Set up restart buttons event listeners (modal "Restart Game" + anytime-restart confirmation)
     restartBtn.addEventListener('click', restartGame);
     resetBtn.addEventListener('click', showConfirmReset);
@@ -74,6 +92,10 @@ function initGame() {
             hideConfirmReset();
         } else if (petPickerModal.style.display === 'flex') {
             hidePetPicker();
+        } else if (shopModal.style.display === 'flex') {
+            hideShop();
+        } else if (bagModal.style.display === 'flex') {
+            hideInventory();
         }
     });
 }
@@ -115,6 +137,8 @@ function restartGame() {
         mealTracker: 0,
         level: 1,
         xp: 0,
+        gold: 0,
+        inventory: {},
         isAlive: true,
         lastUpdate: Date.now(),
         currentPet: restartingPet,

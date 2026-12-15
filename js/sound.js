@@ -138,6 +138,12 @@ const SFX = {
         playNote({ freq: noteFreq('E6'), t: 0.085, dur: 0.16, vol: 0.55 });
     },
 
+    // Coin chime for shop purchases — two bright, quick pings (E6 -> G6)
+    coin() {
+        playNote({ freq: noteFreq('E6'), dur: 0.05, vol: 0.45 });
+        playNote({ freq: noteFreq('G6'), t: 0.045, dur: 0.08, vol: 0.5 });
+    },
+
     // Feed: a quick crunch-chomp followed by a happy ascending run
     feed() {
         playNoise({ dur: 0.025, vol: 0.18, filterType: 'lowpass', cutoff: 900 });

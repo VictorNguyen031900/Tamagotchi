@@ -26,6 +26,18 @@ function updateUI() {
     expBar.style.width = Math.min(100, (gameState.xp / expNeeded) * 100) + '%';
     expValue.textContent = 'LV ' + gameState.level;
 
+    // Wallet balance rides along on the SHOP key so it's visible at a glance
+    shopGoldLabel.textContent = gameState.gold + 'g';
+
+    // Item count rides along on the BAG key; hidden until this pet carries something
+    const itemsCarried = Object.values(gameState.inventory).reduce((sum, qty) => sum + qty, 0);
+    if (itemsCarried > 0) {
+        bagCountLabel.textContent = '×' + itemsCarried;
+        bagCountLabel.style.display = '';
+    } else {
+        bagCountLabel.style.display = 'none';
+    }
+
     // Update pet sprite based on state
     updatePetSprite();
 }

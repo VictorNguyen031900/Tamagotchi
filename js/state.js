@@ -15,6 +15,8 @@ let gameState = {
     mealTracker: 0,    // feeds since the last clean; a mess appears when it hits the threshold
     level: 1,
     xp: 0,
+    gold: 0,          // coins in this pet's wallet — earned by caring actions, spent at the shop
+    inventory: {},    // items this pet owns: { itemId: qty } (upgrades are always 1)
     isAlive: true,
     lastUpdate: Date.now(),
     currentPet: 'pet1',
@@ -60,6 +62,24 @@ const cancelResetBtn = document.getElementById('cancelResetBtn');
 const confirmResetBtn = document.getElementById('confirmResetBtn');
 const petElement = document.getElementById('pet'); // .pet — roaming area for the sprite
 const poopLayer = document.getElementById('poopLayer'); // .poop-layer — messes are dropped in here
+
+// Shop / gold (rendered & wired by js/shop.js; wallet label refreshed by js/ui.js)
+const shopBtn = document.getElementById('shopBtn');
+const shopGoldLabel = document.getElementById('shopGoldLabel');
+const shopModal = document.getElementById('shopModal');
+const closeShopBtn = document.getElementById('closeShopBtn');
+const shopWallet = document.getElementById('shopWallet');
+const shopTabBuy = document.getElementById('shopTabBuy');
+const shopTabBag = document.getElementById('shopTabBag');
+const shopList = document.getElementById('shopList');
+const bagList = document.getElementById('bagList');
+
+// Standalone inventory view (BAG key → modal; see js/shop.js)
+const bagBtn = document.getElementById('bagBtn');
+const bagCountLabel = document.getElementById('bagCountLabel'); // item count rides under the BAG label
+const bagModal = document.getElementById('bagModal');
+const closeBagBtn = document.getElementById('closeBagBtn');
+const inventoryList = document.getElementById('inventoryList');
 
 /* Status-message pop-ups -----------------------------------------------------
    Transient status lines fade out automatically after a couple of seconds.

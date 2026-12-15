@@ -33,11 +33,14 @@ function performAction(action) {
     // Set current action for sprite
     gameState.currentAction = spriteAction;
 
-    // Update stats based on action
+    // Update stats based on action. Flavor text collects in statusText —
+    // one line is shown below, after whatever coins this action paid out.
     let hungerChange = 0;
     let happinessChange = 0;
     let healthChange = 0;
     let energyChange = 0;
+    let statusText = '';
+    let actionRefused = false; // feeding a mess is turned down and pays no gold
 
     switch(action) {
         case 'feed':
@@ -45,34 +48,36 @@ function performAction(action) {
                 // The pet refuses to eat its own mess — food makes it sick instead
                 healthChange = POOP.sickPenaltyPerFeed;
                 SFX.refuse();
-                showStatusMessage("Yuck! Don't eat before cleaning up!");
+                statusText = "Yuck! Don't eat before cleaning up!";
+                actionRefused = true;
             } else {
-                hungerChange = 20;
+                // The Organic Food Jar upgrade (js/shop.js) adds a little extra to every meal
+                hungerChange = 20 + (gameState.inventory['organicFoodJar'] ? 5 : 0);
                 energyChange = 5;
                 SFX.feed();
-                showStatusMessage("Yum! That was delicious!");
+                statusText = "Yum! That was delicious!";
             }
             break;
         case 'play':
             happinessChange = 15;
             energyChange = -10;
             SFX.play();
-            showStatusMessage("That was so much fun!");
+            statusText = "That was so much fun!";
             break;
         case 'sleep':
             energyChange = 25;
             hungerChange = -5;
             SFX.sleep();
-            showStatusMessage("Zzz... I feel refreshed!");
+            statusText = "Zzz... I feel refreshed!";
             break;
         case 'clean':
             healthChange = 15;
             happinessChange = 5;
             SFX.clean();
             if (gameState.poopCount > 0) {
-                showStatusMessage("All cleaned up! That was a relief.");
+                statusText = "All cleaned up! That was a relief.";
             } else {
-                showStatusMessage("Clean and fresh!");
+                statusText = "Clean and fresh!";
             }
             break;
     }
@@ -82,6 +87,20 @@ function performAction(action) {
     gameState.happiness = Math.min(100, Math.max(0, gameState.happiness + happinessChange));
     gameState.health = Math.min(100, Math.max(0, gameState.health + healthChange));
     gameState.energy = Math.min(100, Math.max(0, gameState.energy + energyChange));
+
+    // A caring action that wasn't turned down pays a few coins (see js/gold.js),
+    // tacked onto the status line so you can see what just came in
+    if (!actionRefused) {
+        const goldGain = GOLD.perAction[action] || 0;
+        if (goldGain > 0) {
+            grantGold(goldGain);
+            statusText += ` +${goldGain}g`;
+        }
+    }
+
+    // If nothing set a message the action wasn't one of ours — leave everything alone
+    if (!statusText) return;
+    showStatusMessage(statusText);
 
     // Caring for the pet earns experience toward its next level
     const xpGain = XP.gainPerAction[action] || 0;

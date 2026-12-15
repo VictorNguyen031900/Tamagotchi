@@ -16,6 +16,8 @@ function saveGameState() {
             energy: gameState.energy,
             level: gameState.level,
             xp: gameState.xp,
+            gold: gameState.gold,
+            inventory: gameState.inventory,
             poopCount: gameState.poopCount,
             mealTracker: gameState.mealTracker,
             isAlive: gameState.isAlive,
@@ -44,6 +46,9 @@ function loadGameState() {
             // Older saves without a leveling system start at level 1, no xp
             gameState.level = Math.max(1, parsedState.level || 1);
             gameState.xp = Math.max(0, parsedState.xp || 0);
+            // Coins and the bag arrived later — older saves start empty-handed
+            gameState.gold = Math.max(0, parsedState.gold || 0);
+            gameState.inventory = Object.assign({}, parsedState.inventory || {});
             gameState.isAlive = parsedState.isAlive !== false; // Default to true
             gameState.currentPet = parsedState.currentPet || 'pet1';
             // A saved pet removed from AVAILABLE_PETS falls back to the first entry,
@@ -70,6 +75,9 @@ function loadGameState() {
                 energy: gameState.energy,
                 level: gameState.level,
                 xp: gameState.xp,
+                // Wallet & items are per-pet too — each pet carries its own purse and stuff
+                gold: gameState.gold,
+                inventory: gameState.inventory,
                 poopCount: gameState.poopCount,
                 mealTracker: gameState.mealTracker
             };

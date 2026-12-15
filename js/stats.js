@@ -14,12 +14,14 @@ function updateStats() {
     const now = Date.now();
     const timeDiff = (now - gameState.lastUpdate) / 1000; // in seconds
 
-    // Decay stats over time; each level above 1 slows this down (capped)
+    // Decay stats over time; each level above 1 slows this down (capped).
+    // Shop upgrades owned by this pet (Toy Ball, Comfy Bed, ...) hold some of
+    // those stats back too — see statDecayMult() in js/shop.js.
     const decayMult = currentDecayMultiplier();
-    gameState.hunger = Math.max(0, gameState.hunger - (timeDiff * 0.5 * decayMult));
-    gameState.happiness = Math.max(0, gameState.happiness - (timeDiff * 0.3 * decayMult));
-    gameState.health = Math.max(0, gameState.health - (timeDiff * 0.2 * decayMult));
-    gameState.energy = Math.max(0, gameState.energy - (timeDiff * 0.4 * decayMult));
+    gameState.hunger = Math.max(0, gameState.hunger - (timeDiff * 0.5 * decayMult * statDecayMult('hunger')));
+    gameState.happiness = Math.max(0, gameState.happiness - (timeDiff * 0.3 * decayMult * statDecayMult('happiness')));
+    gameState.health = Math.max(0, gameState.health - (timeDiff * 0.2 * decayMult * statDecayMult('health')));
+    gameState.energy = Math.max(0, gameState.energy - (timeDiff * 0.4 * decayMult * statDecayMult('energy')));
 
     // A mess on screen keeps eating health until it's cleaned up
     applyPoopDecay(timeDiff, decayMult);

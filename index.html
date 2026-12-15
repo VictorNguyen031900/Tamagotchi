@@ -65,6 +65,12 @@
                 <button class="action-btn" id="playBtn">Play</button>
                 <button class="action-btn" id="sleepBtn">Sleep</button>
                 <button class="action-btn" id="cleanBtn" title="Clean up messes">Clean</button>
+
+                <!-- Shop key: shows this pet's wallet and opens the store (js/shop.js) -->
+                <button class="action-btn shop-btn" id="shopBtn" title="Open the item shop">SHOP<span class="gold-sub" id="shopGoldLabel">0g</span></button>
+
+                <!-- Bag key: peek at what this pet is carrying without a trip to the store -->
+                <button class="action-btn bag-btn" id="bagBtn" title="Open your inventory">BAG<span class="gold-sub" id="bagCountLabel"></span></button>
             </div>
 
             <!-- Discreet reset key tucked into the shell corner -->
@@ -107,6 +113,39 @@
         </div>
     </div>
 
+    <!-- Item shop & bag — opened from the SHOP key on the shell (js/shop.js) -->
+    <div id="shopModal" class="modal">
+        <div class="modal-content">
+            <h2>Item Shop</h2>
+            <p>This pet's wallet: <span id="shopWallet" class="wallet-amount">0g</span></p>
+
+            <!-- Two panes; only the active one is visible -->
+            <div class="shop-tabs">
+                <button type="button" id="shopTabBuy" class="shop-tab active">Shop</button>
+                <button type="button" id="shopTabBag" class="shop-tab">Bag</button>
+            </div>
+
+            <!-- Rows are rebuilt by js/shop.js on open, tab change, and after buying or using -->
+            <div id="shopList" class="shop-list"></div>
+            <div id="bagList" class="shop-list hidden"></div>
+
+            <button id="closeShopBtn" class="action-btn">Done</button>
+        </div>
+    </div>
+
+    <!-- Standalone inventory — opened from the BAG key, no trip through the shop needed -->
+    <div id="bagModal" class="modal">
+        <div class="modal-content">
+            <h2>Your Bag</h2>
+            <p>Everything this pet carries. Use treats right here, or head to the shop for more.</p>
+
+            <!-- Rows are rebuilt by js/shop.js on open, and after any buy/use -->
+            <div id="inventoryList" class="shop-list"></div>
+
+            <button id="closeBagBtn" class="action-btn">Done</button>
+        </div>
+    </div>
+
     <!-- Game over dialog (styled like a little device face) -->
     <div id="gameOverModal" class="modal">
         <div class="modal-content">
@@ -125,6 +164,8 @@
     <script src="js/pets.js"></script>      <!-- catalogue, modal picker & per-pet stats -->
     <script src="js/leveling.js"></script>  <!-- XP, level-ups, decay scaling -->
     <script src="js/storage.js"></script>   <!-- localStorage save/load -->
+    <script src="js/gold.js"></script>      <!-- care actions pay coins (see js/actions.js) -->
+    <script src="js/shop.js"></script>       <!-- item catalogue, store modal & bag -->
     <script src="js/ui.js"></script>        <!-- bars, sprite, modals -->
     <script src="js/stats.js"></script>     <!-- stat decay tick + death check -->
     <script src="js/actions.js"></script>   <!-- feed / play / sleep / clean -->
