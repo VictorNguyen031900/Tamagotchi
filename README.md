@@ -105,7 +105,9 @@ Tamagotchi/
 │   ├── actions.js      # Feed / play / sleep / clean effects
 │   └── main.js         # Boot: initGame(), event wiring & restart
 ├── LICENSE             # Apache License 2.0
-└── sprites/            # Pet sprite sets — add more here (see below)
+├── tools/              # Python helpers for asset generation
+│   └── gen_sheets.py   # Regenerates sprites-v2/ (see "Sprite sheets" below)
+├── sprites/            # Original per-state pixel sprites — legacy fallback only
     ├── pet1/ … pet9/   # Each folder needs these PNG files:
     │   ├── idle.png      # Default resting state
     │   ├── eat.png       # While eating
@@ -113,7 +115,24 @@ Tamagotchi/
     │   ├── play.png      # Play action sprite
     │   ├── sleep.png     # Sleeping / low energy
     │   └── dead.png      # Game over
+└── sprites-v2/         # Active sprite sheets (soft flat-shaded art, one PNG per pet)
+    └── pet1.png … pet9.png  # 4 cols x 6 rows animation grid — see below
 ```
+
+## 🎞️ Sprite sheets (sprites-v2/)
+
+The roster now runs on **animated sprite sheets** instead of static per-state PNGs. Each pet gets one `sprites-v2/petN.png`: a 4-column × 6-row grid of 128px frames drawn at 4× supersampling, so the art stays smooth (no chunky pixels). Rows top-to-bottom are `dead / eat / happy / idle / play / sleep`, and the columns animate — idle blinks and bobs, eating chews on a berry, sleeping z's rise, playing hops with squash-and-stretch, happy sparkles.
+
+The generator is dependency-light (Pillow only) and fully deterministic:
+
+```bash
+pip install pillow
+python tools/gen_sheets.py            # rewrites sprites-v2/pet1..9.png
+```
+
+It also has `--preview DIR` to dump contact sheets for eyeballing, and `--out DIR` if you ever want the roster somewhere else.
+
+Missing sheets degrade gracefully: `js/sheet.js` falls back to the old per-state PNGs in `sprites/`, then to a generated placeholder — so deleting a sheet never leaves you with a blank screen. To go back to plain PNG rendering, set `SHEET_DIR = ''` at the top of [`js/sheet.js`](js/sheet.js) and re-add nothing (the fallback chain handles it).
 
 ### Adding a pet
 

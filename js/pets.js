@@ -2,9 +2,9 @@
    pets.js — pet catalogue, modal picker building & per-pet stats store.
 
    Add, remove or reorder entries in AVAILABLE_PETS to change the
-   picker. Each pet needs a sprite folder at ./sprites/<id>/
-   containing idle.png, eat.png, happy.png, play.png, sleep.png and
-   dead.png. A saved pet that was removed from this list falls back to
+   picker. Each pet is drawn from its animation sheet at ./sprites-v2/<id>.png;
+    if that file is missing, js/sheet.js falls back to per-state PNGs in
+    ./sprites/<id>/ and then a generated placeholder, so nothing breaks. A saved pet that was removed from this list falls back to
    the first entry instead of breaking the game.
    =================================================================== */
 const AVAILABLE_PETS = [

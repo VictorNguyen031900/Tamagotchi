@@ -42,31 +42,11 @@ function updateUI() {
     updatePetSprite();
 }
 
-// Update pet sprite based on current pet and action
+// Update pet sprite based on current pet and action.
+// Rendering lives in js/sheet.js: it picks the animation-sheet frame for
+// the current state, with legacy per-state PNGs (sprites/) as fallback.
 function updatePetSprite() {
-    if (!gameState.isAlive) {
-        // Show dead pet
-        const deadSpritePath = `./sprites/${gameState.currentPet}/dead.png`;
-        petSprite.style.backgroundImage = `url('${deadSpritePath}')`;
-        return;
-    }
-
-    const spritePath = `./sprites/${gameState.currentPet}/${gameState.currentAction}.png`;
-
-    // Set the background image directly
-    petSprite.style.backgroundImage = `url('${spritePath}')`;
-
-    // Try to load the sprite to check if it exists
-    const img = new Image();
-    img.onload = function() {
-        // Image loaded successfully
-    };
-    img.onerror = function() {
-        // If the sprite fails to load, show a default sprite
-        console.warn(`Failed to load sprite: ${spritePath}`);
-        petSprite.style.backgroundImage = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="%23ffd93d"/><rect x="20" y="20" width="60" height="60" fill="%23ffd93d"/><rect x="30" y="30" width="10" height="10" fill="%23333"/><rect x="60" y="30" width="10" height="10" fill="%23333"/><rect x="35" y="55" width="30" height="10" fill="%23ff6b6b"/></svg>')`;
-    };
-    img.src = spritePath;
+    renderPetSprite();
 }
 
 // Show game over modal
