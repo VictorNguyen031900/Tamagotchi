@@ -126,7 +126,13 @@ Tamagotchi/
 
 The roster now runs on **animated sprite sheets** instead of static per-state PNGs. Each pet gets one `sprites-v2/petN.png`: a 4-column × 6-row grid of 128px frames drawn at 4× supersampling, so the art stays smooth (no chunky pixels). Rows top-to-bottom are `dead / eat / happy / idle / play / sleep`, and the columns animate — idle blinks and bobs, eating chews on a berry, sleeping z's rise, playing hops with squash-and-stretch, happy sparkles.
 
-The generator is dependency-light (Pillow only) and fully deterministic:
+### How they're made
+
+Every pet in the roster is **drawn entirely by code** — no drawing app, no downloaded assets, and no AI image generation. [`tools/gen_sheets.py`](tools/gen_sheets.py) builds each sprite with plain `ImageDraw` primitives (ellipses, rounded rectangles, polygons, arcs) at 4× supersampling: shapes are described in readable logical coordinates on a 128px canvas, rendered four times larger, then box-filtered back down — which is what turns crisp edges into smooth anti-aliased ones. The soft flat-shaded look comes from deriving light and dark variants automatically from each pet's base color instead of hand-painting gradients.
+
+Everything else is data-driven, so the whole roster stays consistent: `ROSTER` lists each pet's palette and feature flags (`antenna`, `ears`, `spikes`, `wings`, …), and `POSES` defines the exact animation frames per state — one definition shared by all nine pets, which is why blinks, chews and hops look identical across the board.
+
+Tools used: **Python 3 + Pillow** (the generator's only dependency; no Node, no image editors). Fully FOSS with no build step — run it and you get fresh PNGs.
 
 ```bash
 pip install pillow
@@ -139,9 +145,14 @@ Missing sheets degrade gracefully: `js/sheet.js` falls back to the old per-state
 
 ### Adding a pet
 
-1. Drop a folder named `pet10` (or any new ID) into `sprites/`.
-2. Add all six PNG files listed above to it.
-3. Register it in the `AVAILABLE_PETS` array in [`js/pets.js`](js/pets.js):
+The easy way — let the generator draw it:
+
+1. Add an entry to `ROSTER` in [`tools/gen_sheets.py`](tools/gen_sheets.py): pick colors, choose features (`antenna`, `ears`, `spikes`, `wings`, …) or mix-and-match existing ones.
+2. Run `python tools/gen_sheets.py` — it writes a fresh `sprites-v2/petN.png`.
+
+Legacy route (hand-drawn PNGs still work as fallback): drop a folder named `pet10` into `sprites/` with the six per-state PNG files, and missing-sheet fallback will serve them.
+
+Either way, register the ID in the `AVAILABLE_PETS` array in [`js/pets.js`](js/pets.js):
 
 ```js
 const AVAILABLE_PETS = [
