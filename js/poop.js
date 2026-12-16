@@ -46,6 +46,14 @@ function addPoop() {
     el.className = 'poop pop-in';
     el.style.left = spot.x + 'px';
     el.style.top = spot.y + 'px';
+
+    // Two little stink wisps curl up off the pile — pure CSS, styled as .stink
+    for (const cls of ['stink s1', 'stink s2']) {
+        const wisp = document.createElement('span');
+        wisp.className = cls;
+        el.appendChild(wisp);
+    }
+
     poopLayer.appendChild(el);
     poops.push(el);
 }

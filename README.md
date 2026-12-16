@@ -1,6 +1,6 @@
 # 🥚 Virtual Pet Tamagotchi
 
-A browser-based virtual pet that recreates the classic 1996 **Tamagotchi** handheld experience — retro LCD screen, pixel-art sprites, and a plastic shell complete with scanline effect. Keep it fed, keep it happy, and try not to let it starve.
+A browser-based virtual pet that recreates the classic 1996 **Tamagotchi** handheld experience — retro LCD screen, smoothly-animated sprite sheets (soft flat-shaded art, no chunky pixels), and a plastic shell complete with scanline effect. Keep it fed, keep it happy, and try not to let it starve.
 
 No frameworks, no build steps — just plain **HTML, CSS, and JavaScript**.
 
@@ -19,12 +19,12 @@ Stats decay in real time while you're away. Feed, play with, and clean your pet 
 
 | Feature | Description |
 |---|---|
-| **9 collectable pets** | Pick from a modal picker of 9 unique sprite sets, each with their own persistent progress |
+| **9 collectable pets** | Pick from a modal picker of 9 animated pet sheets (Alien, Bunny, Cat, Dog, Dino, Fox, Hamster, Penguin, Dragon), each with their own persistent progress |
 | **Live stat simulation** | Hunger, happiness, health & energy decay every few seconds in real time |
 | **Interactive actions** | 🍽️ Feed, 🎮 Play, 💤 Sleep, 🧼 Clean — plus click the pet directly to play |
 | **💰 Gold economy** | Caring for your pet pays coins; spend them in the item shop on consumables and one-time upgrades — all per-pet and saved |
-| **💩 Poop mechanics** | Feed a few times and the pet leaves a mess on screen; leave it and health drains, feed over it and it gets sick — Clean removes it |
-| **Animated sprite states** | Idle / eating / happy / sleeping sprites swap automatically based on what's happening |
+| **💩 Poop mechanics** | Feed a few times and the pet leaves a mess on screen (with animated stink lines curling off it); leave it and health drains, feed over it and it gets sick — Clean removes it |
+| **Animated sprite states** | Each state swaps in automatically — and now it actually animates: blinks & bobs while idle, chewing while eating, z's while sleeping, squash-and-stretch hops while playing, sparkles when happy |
 | **Retro roaming** | The pet hops randomly across the screen in chunky old-school LCD steps, pausing between walks and while sleeping or dead |
 | **Persistence** | Full save/restore via `localStorage`, including per-pet stats and the selected pet |
 | **Retro LCD shell** | Green-tinted screen with scanline overlay, plastic-device bezel, and a pixel font |
@@ -34,12 +34,14 @@ Stats decay in real time while you're away. Feed, play with, and clean your pet 
 
 ### Actions & their effects
 
-| Button | Effect | Coins | Sprite shown |
+| Button | Effect | Coins | Sprite state shown |
 |---|---|---|---|
-| **Feed** | +20 Hunger, +5 Energy — refuses to eat while there's a mess (−8 Health instead) | +2g | `eat.png` |
-| **Play** | +15 Happiness, −10 Energy | +3g | `play.png` |
-| **Sleep** | +25 Energy, −5 Hunger | +1g | `sleep.png` |
-| **Clean** | +15 Health, +5 Happiness — also sweeps away every mess on screen | +4g | `happy.png` |
+| **Feed** | +20 Hunger, +5 Energy — refuses to eat while there's a mess (−8 Health instead) | +2g | `eat` row |
+| **Play** | +15 Happiness, −10 Energy | +3g | `play` row |
+| **Sleep** | +25 Energy, −5 Hunger | +1g | `sleep` row |
+| **Clean** | +15 Health, +5 Happiness — also sweeps away every mess on screen | +4g | `happy` row |
+
+(States are rows in the animation sheets; see [Sprite sheets](#sprite-sheets-sprites-v2).)
 
 Refusing to eat a mess and actions on a dead pet pay nothing.
 
@@ -100,6 +102,7 @@ Tamagotchi/
 │   ├── gold.js         # Gold economy — coin payouts & wallet grants
 │   ├── shop.js         # Item catalogue, store modal & bag
 │   ├── storage.js      # localStorage save/load (incl. per-pet progress)
+│   ├── sheet.js        # Sprite-sheet rendering, frame ticker & legacy fallback
 │   ├── ui.js           # Stat bars, sprite rendering & modals
 │   ├── stats.js        # Stat decay tick + death check
 │   ├── actions.js      # Feed / play / sleep / clean effects
