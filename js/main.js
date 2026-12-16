@@ -153,6 +153,7 @@ function restartGame() {
     // Rebuild the picker to highlight the revived pet (and refresh its label)
     buildPetPicker();
 
+    cancelCleaningAnimation(); // stop any mop show that was mid-sweep
     clearAllPoops(); // a fresh start has no messes on screen
 
     // Greet the revived pet — otherwise the old "passed away" notice lingers

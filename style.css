@@ -189,6 +189,258 @@ body {
     .poop .stink { animation: none; opacity: 0; }
 }
 
+/* ---------------- Cleaning crew (mop & bucket) ----------------
+   Built by js/clean-anim.js when Clean is pressed with messes on screen.
+   The outer box is moved with an inline transform while the show walks it
+   around the LCD; everything inside animates via CSS classes. Keep .mop's
+   centre-line and floor point in sync with MOP_CENTER_X / HEAD_DROP_Y there. */
+
+.clean-crew {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 92px;   /* = CREW_W in js/clean-anim.js */
+    height: 68px;
+    pointer-events: none;
+    z-index: 4;    /* sweeps over the messes and the roaming sprite */
+}
+
+/* Mirror wrapper — flipped when the mop walks left so the bucket drags behind.
+   Kept separate from .crew-hop so its scaleX never fights the hop-bounce transform. */
+.clean-crew.flip .crew-inner {
+    transform: scaleX(-1);
+}
+
+.crew-inner,
+.crew-hop {
+    position: absolute;
+    inset: 0;
+}
+
+/* Soft shadow ellipse under the crew to keep it grounded on the LCD */
+.crew-shadow {
+    position: absolute;
+    bottom: 1px;
+    left: 23px;    /* centred on the mop's centre-line (46) within the 92px box */
+    width: 46px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(58, 72, 38, 0.22);
+}
+
+/* Bounce-in when the show starts (class toggled by js/clean-anim.js) */
+@keyframes crewPopIn {
+    0%   { transform: translateY(14px) scale(0.35); opacity: 0; }
+    60%  { transform: translateY(-7px) scale(1.08); opacity: 1; }
+    100% { transform: translateY(0) scale(1); }
+}
+
+.clean-crew.entering .crew-hop {
+    animation: crewPopIn 0.3s ease-out;
+}
+
+/* Little hop-bounce while the mop travels between messes */
+@keyframes crewHopWalk {
+    0%, 100% { transform: translateY(0); }
+    40%      { transform: translateY(-5px); }
+    78%      { transform: translateY(1px); }
+}
+
+.crew-hop.walking {
+    animation: crewHopWalk 0.3s linear infinite;
+}
+
+/* ---------------- Mop ---------------- */
+
+/* Wooden stick with a knob grip on top and a chunky, jagged LCD-fluffy head */
+.mop {
+    position: absolute;
+    bottom: 14px;
+    left: calc(50% - 3px); /* centre-line at 46px within the box — see MOP_CENTER_X */
+    width: 6px;
+    height: 32px;
+    background: #a5764e;
+    border-radius: 3px 3px 1px 1px;
+}
+
+.mop::before { /* knob grip */
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 13px;
+    height: 9px;
+    background: #c98e60;
+    border-radius: 4px 4px 2px 2px;
+}
+
+.mop::after { /* fluffy head, with a jagged bottom edge like strands */
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 12px;
+    background: #f3f6f7;
+    clip-path: polygon(0 0, 100% 0,
+                       92% 55%, 84% 24%, 74% 68%, 64% 30%,
+                       53% 72%, 43% 36%, 33% 66%, 24% 28%,
+                       13% 58%, 4% 18%, 0 30%);
+}
+
+/* One scrub stroke — a quick sway pivoting on the head's base */
+@keyframes mopSwish {
+    0%, 100% { transform: rotate(0deg); }
+    30%      { transform: rotate(-24deg); }
+    70%      { transform: rotate(26deg); }
+}
+
+.mop.swishing {
+    animation: mopSwish 0.2s ease-in-out;
+    transform-origin: bottom center;
+}
+
+/* Victory twirl after the last mess */
+@keyframes mopTwirl {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+.mop.twirling {
+    animation: mopTwirl 0.45s ease-in-out;
+    transform-origin: 50% 25%;
+}
+
+/* ---------------- Bucket ---------------- */
+
+.bucket {
+    position: absolute;
+    bottom: 14px;     /* base sits on the same floor-line as the mop head */
+    left: -2px;       /* drags just behind (to the left of) the mop until flipped */
+    width: 26px;
+    height: 20px;
+    background: #3b74cc;
+    clip-path: polygon(0 0, 100% 0, 82% 100%, 18% 100%); /* wider at the rim */
+}
+
+.bucket::before { /* darker rim bar across the top */
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: -2px;
+    right: -2px;
+    height: 6px;
+    background: #2a5a95;
+    border-radius: 3px;
+}
+
+.bucket::after { /* light stripe down the side */
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 5px;
+    width: 4px;
+    height: 9px;
+    background: #7fb0e8;
+    border-radius: 2px;
+}
+
+/* Suds drifting up out of the bucket while it works */
+.bucket .foam {
+    position: absolute;
+    background: #ffffff;
+    border-radius: 50%;
+    opacity: 0;
+    animation: foamPop 1.6s ease-in-out infinite;
+}
+
+@keyframes foamPop {
+    0%   { transform: translateY(7px) scale(0.4); opacity: 0; }
+    28%  { opacity: 0.95; }
+    75%  { transform: translateY(-6px) scale(1); opacity: 0.6; }
+    100% { transform: translateY(-14px) scale(1.15); opacity: 0; }
+}
+
+.bucket .foam.f1 {
+    width: 7px;
+    height: 7px;
+    top: -14px;
+    left: 3px;
+    animation-delay: 0.2s;
+}
+
+.bucket .foam.f2 {
+    width: 5px;
+    height: 5px;
+    top: -18px;
+    left: 12px;
+    animation-delay: 0.9s;
+}
+
+/* ---------------- Sparkles (end of a scrub stroke) ---------------- */
+
+/* Pixel plus-shaped sparkle, launched upward and faded by the CSS variables
+   js/clean-anim.js sets per spark (--dx = horizontal drift, mostly upward) */
+.sparkle {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: currentColor;
+    pointer-events: none;
+    animation: sparkleFly 0.55s ease-out forwards;
+}
+
+.sparkle::before,
+.sparkle::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    background: currentColor;
+}
+
+.sparkle::before { width: 12px; height: 4px; transform: translate(-50%, -50%); }
+.sparkle::after  { width: 4px;  height: 12px; transform: translate(-50%, -50%); }
+
+@keyframes sparkleFly {
+    0%   { opacity: 1;  transform: translate(0, 0) scale(0.4); }
+    20%  { opacity: 1;  transform: translate(var(--dx), -6px) scale(1); }
+    70%  { opacity: 0.85; transform: translate(calc(var(--dx) * 1.8), -14px) scale(0.9); }
+    100% { opacity: 0;  transform: translate(calc(var(--dx) * 2.2), -26px) scale(0.15); }
+}
+
+.sparkle-w { color: #ffffff; }
+.sparkle-y { color: #ffe08a; }
+.sparkle-b { color: #9cc4f7; }
+
+/* ---------------- Swept-away messes ---------------- */
+
+/* Added to a mess once the mop has scrubbed it halfway — it shrinks up and away */
+@keyframes poopWipe {
+    0%   { transform: scale(1); opacity: 1; }
+    65%  { transform: translateY(-4px) scale(0.55); opacity: 0.9; }
+    100% { transform: translateY(-8px) scale(0.05); opacity: 0; }
+}
+
+.poop.wiping {
+    animation: poopWipe 0.24s ease-in forwards;
+}
+
+/* None of the choreography animates for folks who ask for less motion —
+   js/clean-anim.js skips the whole show too, this is just belt-and-braces */
+@media (prefers-reduced-motion: reduce) {
+    .clean-crew.entering .crew-hop,
+    .crew-hop.walking,
+    .mop.swishing,
+    .mop.twirling,
+    .bucket .foam,
+    .sparkle {
+        animation: none;
+    }
+}
+
 .status-message {
     margin: 0;
     font-size: 8px;

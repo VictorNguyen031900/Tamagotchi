@@ -118,7 +118,9 @@ function performAction(action) {
     if (action === 'clean') {
         gameState.poopCount = 0;
         gameState.mealTracker = 0;
-        clearAllPoops();
+        // A bucket-and-mop show sweeps the messes away on screen; with nothing
+        // to sweep it falls back to a plain wipe (see js/clean-anim.js)
+        startCleaningAnimation();
     }
 
     // Save game state after action

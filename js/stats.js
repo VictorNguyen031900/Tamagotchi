@@ -36,6 +36,7 @@ function updateStats() {
         gameState.isAlive = false;
         SFX.gameOver(); // slow minor descent as the screen fades to dead-pet
         showStatusMessage("Your pet has passed away... :(", { persist: true });
+        cancelCleaningAnimation(); // the mop stops sweeping as life leaves the LCD
         clearAllPoops(); // even messes go unclean in the afterlife
         // Update sprite to dead state
         updatePetSprite();
