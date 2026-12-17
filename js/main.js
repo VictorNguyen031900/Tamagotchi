@@ -77,6 +77,14 @@ function initGame() {
     soundBtn.addEventListener('click', toggleSound);
     syncSoundButton();
 
+    // Style key flips between CSS-art and sprite versions of the mop-and-bucket show
+    styleBtn.addEventListener('click', () => {
+        const mode = toggleCleanStyle(); // see js/clean-anim.js — persists to localStorage
+        syncStyleButton();
+        showStatusMessage(mode === 'sprite' ? 'Cleaning show: sprites.' : 'Cleaning show: CSS mop.');
+    });
+    syncStyleButton();
+
     // Restart confirmation dialog: cancel, confirm, backdrop click, or Escape all close it
     cancelResetBtn.addEventListener('click', hideConfirmReset);
     confirmResetBtn.addEventListener('click', () => {
@@ -113,6 +121,15 @@ function toggleSound() {
 // Reflect the stored mute preference when the page boots
 function syncSoundButton() {
     soundBtn.classList.toggle('muted', SFX.isMuted());
+}
+
+// Keep the style key's dot/tooltip in sync with which show version is active
+function syncStyleButton() {
+    const sprite = isSpriteStyle(); // see js/clean-anim.js
+    styleBtn.classList.toggle('is-sprite', sprite);
+    styleBtn.title = sprite
+        ? 'Currently: sprites — switch to CSS art'
+        : 'Currently: CSS mop — switch to sprites';
 }
 
 // Restart game — revives the current pet only; every other pet keeps

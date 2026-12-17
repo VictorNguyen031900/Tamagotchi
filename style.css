@@ -379,6 +379,31 @@ body {
     animation-delay: 0.9s;
 }
 
+/* ---------------- Sprite version of the crew ----------------
+   The single image div js/clean-anim.js swaps in when this show is set to
+   'sprite' mode (see CREW_SHEET there). Frames live on one PNG, so only
+   the background-position changes as the choreography advances. */
+
+.sprite-crew {
+    display: none;            /* hidden unless the sprite show is running */
+    position: absolute;
+    left: -14px;              /* sheet's mop base (logical 80,100) × 96/128 scale… */
+    top: -17px;               /* …lands exactly on MOP_CENTER_X=46, HEAD_DROP_Y=58 */
+    width: 96px;              /* = CREW_SHEET.framePx — one sheet cell at display size */
+    height: 96px;
+    background-repeat: no-repeat;
+}
+
+/* Sprite mode: swap the DOM mop/bucket art for the frame PNG */
+.clean-crew.mode-sprite .sprite-crew {
+    display: block;
+}
+
+.clean-crew.mode-sprite .mop,
+.clean-crew.mode-sprite .bucket {
+    display: none;
+}
+
 /* ---------------- Sparkles (end of a scrub stroke) ---------------- */
 
 /* Pixel plus-shaped sparkle, launched upward and faded by the CSS variables
@@ -627,6 +652,56 @@ body {
 .sound-btn:active {
     opacity: 1;
     transform: translateY(1px);
+}
+
+/* Discreet cleaning-show style key, perched between the reset and sound
+   keys on the shell corner row — toggles CSS art vs sprites (js/clean-anim.js).
+   Its dot shows the active version at a glance: violet = CSS mop, gold = sprites */
+.style-btn {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    width: 52px;
+    padding: 8px 0 4px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 6px;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+    background: linear-gradient(#b9c0cc, #9aa2b0);
+    opacity: 0.45;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25);
+    transition: opacity 0.15s ease, transform 0.08s ease;
+}
+
+.style-btn:hover {
+    opacity: 1;
+    background: linear-gradient(#c3cad6, #a3abba);
+}
+
+.style-btn:active {
+    opacity: 1;
+    transform: translateX(-50%) translateY(1px);
+}
+
+/* Mode indicator dot — mirrors the action keys' little colour chip */
+.style-btn::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #a99bd1; /* violet = CSS mop show */
+}
+
+.style-btn.is-sprite::before {
+    background: #e2b72c; /* gold = sprite-sheet show */
 }
 
 /* Muted state: dimmer key with a diagonal slash so it reads as "off" at a glance */

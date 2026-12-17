@@ -15,8 +15,19 @@
 # Columns hold each state's animation frames (unused columns stay fully
 # transparent). Keep POSE_COUNTS / ROW_MAP in sync with js/sheet.js.
 #
+# It also renders the mop-and-bucket cleaning-crew sheet used by the
+# clean-up choreography in js/clean-anim.js:
+#
+#     sprites-v2/cleanCrew.png  — 512 x 384 px (4 columns x 3 rows)
+#
+#     row 0: walk    row 1: scrub    row 2: joy
+#
+# Keep CREW_ROWS / CREW_POSES in sync with CREW_SHEET in js/clean-anim.js.
+#
 # Usage:
-#     python tools/gen_sheets.py                 # writes sprites-v2/
+#     python tools/gen_sheets.py                 # writes sprites-v2/ (pets + crew)
+#     python tools/gen_sheets.py --only-crew     # just the cleaning-crew sheet
+#     python tools/gen_sheets.py --no-crew       # just the pets
 #     python tools/gen_sheets.py --preview DIR   # contact sheets for eyeballing
 # ===================================================================
 
@@ -354,6 +365,119 @@ def draw_shadow(pen, d):
     pen.ell(64, 117, 26 * sx, 4.5, (58, 70, 95, alpha))
 
 
+# ===================== cleaning crew (mop & bucket) =====================
+# Sprites for the clean-up choreography in js/clean-anim.js — same grid
+# rules as the pets, just a smaller sheet. The mop head is planted at
+# logical (80, 100): js/clean-anim.js maps that point onto whatever pile
+# it is scrubbing when it displays this frame (see CREW_SHEET there).
+
+CREW_ROWS = ["walk", "scrub", "joy"]     # keep in sync with CREW_SHEET.rows
+CREW_ROW_MAP = {name: i for i, name in enumerate(CREW_ROWS)}
+
+CREW_POSES = {
+    "walk":  [{"lift": 2}, {"lift": -9}, {"lift": -14}, {"lift": 2}],   # hop cycle
+    "scrub": [{"swish": -1}, {"swish": 1}, {"swish": 0, "spark": True}], # sweep left / right / flourish
+    "joy":   [{}, {"lift": -8, "spark": True}, {"lift": -2}, {}],        # victory bounce
+}
+
+CREW_COLORS = dict(
+    wood=(165, 118, 78), knob=(201, 142, 96), knobShine=lighten((201, 142, 96), .35),
+    tuft=(238, 242, 244), tuftShade=(203, 212, 217), metal=(205, 212, 219),
+    bucket=(59, 116, 204), rim=(42, 90, 149), stripe=(127, 176, 232),
+    foam=(255, 255, 255), spark=lighten((255, 219, 92), .1),
+)
+
+MOP_BASE = (80.0, 100.0)    # where the stick meets its head — the sheet's ground anchor
+STICK_TOP = (80.0, 46.0)    # knob centre before any tilt
+SWISH_MAX_DEG = 34
+
+
+def crew_poly(pen, pts, col):
+    """Pen has no generic polygon helper, so crews get their own."""
+    pen.d.polygon([(pen._s(x), pen._s(y + pen.yoff)) for x, y in pts], fill=col)
+
+
+def draw_crew_shadow(pen, d):
+    pen.yoff = 0   # grounded like every other pet's shadow
+    jump = max(0.0, -d.get("lift", 0))
+    sx = max(.35, 1 - jump / 40)
+    alpha = int(max(26, 78 - jump * 3))
+    pen.ell(50, 105, 30 * sx, 4.5, (58, 70, 95, alpha))
+
+
+def draw_crew_bucket(pen):
+    c = CREW_COLORS
+    crew_poly(pen, [(6, 66), (38, 66), (30, 98), (14, 98)], c["bucket"])   # trapezoid body
+    pen.rrect(3, 62, 41, 70, 4, c["rim"])                                   # rim bar
+    crew_poly(pen, [(12, 72), (17, 72), (16, 88), (13, 88)], c["stripe"])   # light side stripe
+    pen.ell(14, 52, 4.5, 4.5, c["foam"])                                    # suds drifting off the rim
+    pen.ell(26, 46, 3, 3, c["foam"])
+    pen.ell(20, 58, 2.5, 2.5, lighten(c["bucket"], .25))                    # bubble highlight
+
+
+def draw_crew_mop(pen, d):
+    c = CREW_COLORS
+    bx, by = MOP_BASE
+
+    # Tilt the stick (and its knob) around the head base during a scrub stroke
+    swish = math.radians(d.get("swish", 0) * SWISH_MAX_DEG)
+    dx, dy = STICK_TOP[0] - bx, STICK_TOP[1] - by   # straight up at rest: (0, -54)
+    nx, ny = bx + dx * math.cos(swish) - dy * math.sin(swish), \
+             by + dx * math.sin(swish) + dy * math.cos(swish)
+
+    pen.line(bx, by, nx, ny, c["wood"], w=3)                       # stick
+    pen.ell(nx, ny, 6, 5, c["knob"])                               # knob grip
+    pen.ell(nx - 1.6, ny - 1.6, 2, 2, c["knobShine"])
+
+    pen.rrect(bx - 10, by - 5, bx + 10, by + 2, 2, c["metal"])      # metal band on the head
+    pen.rrect(bx - 7, by - 3, bx + 7, by, 1.5, darken(c["metal"], .18))
+
+    # Chunky jagged tuft: flat top at the band, ragged hem of strands below
+    strand_xs = [-14, -10.5, -7, -3.5, 0, 3.5, 7, 10.5, 14]
+    strand_ys = [3, 8, 4, 9, 5, 10, 6, 8, 3]
+    pts = [(bx - 14, by + 2), (bx + 14, by + 2)]
+    pts += [(bx + x, by + 2 + h) for x, h in zip(strand_xs[::-1], strand_ys[::-1])]
+    crew_poly(pen, pts, c["tuft"])
+
+    # Darker strands carved into the tuft for depth
+    for x, h in ((-7, 4), (0, 5), (7, 6)):
+        pen.line(bx + x, by + 3, bx + x, by + 2 + h - 1.5, c["tuftShade"], w=1)
+
+    if d.get("swish"):   # speed streaks trailing the sweep
+        for sx in ((bx - 20) if d["swish"] < 0 else (bx + 20),):
+            pen.line(sx, by + 4, sx + (-6 if d["swish"] < 0 else 6), by + 13,
+                     (255, 255, 255, 110), w=1.4)
+
+    if d.get("spark"):   # gold sparkle over a freshly cleaned spot / victory hop
+        pen.star(bx + 12, by - 30, 4.6, c["spark"])
+        pen.ell(bx + 12, by - 30, 1.8, 1.8, (255, 255, 255, 230))
+        pen.star(bx - 10, by - 40, 3.2, c["spark"])
+
+
+def render_crew_cell(pose):
+    img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
+    pen = Pen(img)
+
+    d = pose
+    draw_crew_shadow(pen, d)
+
+    pen.yoff = d.get("lift", 0)   # the whole crew bounces together; shadow stays put
+    draw_crew_bucket(pen)
+    draw_crew_mop(pen, d)
+
+    return img.resize((CELL, CELL), Image.BOX)
+
+
+def make_crew_sheet():
+    sheet = Image.new("RGBA", (GRID_COLS * CELL, len(CREW_ROWS) * CELL), (0, 0, 0, 0))
+    for state in CREW_ROWS:
+        row = CREW_ROW_MAP[state]
+        for col, pose in enumerate(CREW_POSES.get(state, [{}])[:GRID_COLS]):
+            cell = render_crew_cell(pose).resize((CELL, CELL), Image.BOX)
+            sheet.paste(cell, (col * CELL, row * CELL), cell)
+    return sheet
+
+
 def render_cell(pet, state, pose):
     img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
     pen = Pen(img)
@@ -415,42 +539,67 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=None, help="output directory (default: sprites-v2)")
     ap.add_argument("--preview", default=None, help="write contact-sheet previews into DIR")
+    ap.add_argument("--only-crew", action="store_true", help="skip the pet sheets, draw just the cleaning crew")
+    ap.add_argument("--no-crew", action="store_true", help="skip the cleaning-crew sheet, draw just the pets")
     args = ap.parse_args()
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_dir = args.out or os.path.join(root, "sprites-v2")
     os.makedirs(out_dir, exist_ok=True)
 
-    for pet in ROSTER:
-        sheet = make_sheet(pet)
-        path = os.path.join(out_dir, f"{pet['id']}.png")
+    if not args.only_crew:
+        for pet in ROSTER:
+            sheet = make_sheet(pet)
+            path = os.path.join(out_dir, f"{pet['id']}.png")
+            sheet.save(path)
+            frames = {s: len(POSES.get(s, [{}])) for s in ROW_ORDER}
+            print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
+
+    if not args.no_crew:
+        sheet = make_crew_sheet()
+        path = os.path.join(out_dir, "cleanCrew.png")
         sheet.save(path)
-        frames = {s: len(POSES.get(s, [{}])) for s in ROW_ORDER}
+        frames = {s: len(CREW_POSES.get(s, [{}])) for s in CREW_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
     if args.preview:
         os.makedirs(args.preview, exist_ok=True)
         font = ImageFont.load_default()
-        for pet in ROSTER:
-            rows = []
-            for state in ROW_ORDER:
-                poses = POSES.get(state, [{}])
-                cells = [render_cell(pet, state, p).resize((CELL, CELL), Image.BOX) for p in poses]
+
+        def contact_strip(rows):
+            """Stack (label, cells) pairs into one labelled contact sheet."""
+            strips = []
+            for label, cells in rows:
                 strip = Image.new("RGBA", (len(cells) * CELL + CELL // 2, CELL), (246, 246, 250, 255))
                 x = CELL // 4
                 for cell in cells:
                     strip.paste(cell, (x, 0), cell)
                     x += CELL
-                rows.append(strip)
-            contact = Image.new("RGBA", (rows[0].width, sum(r.height for r in rows)), (255, 255, 255, 255))
+                strips.append((label, strip))
+            contact = Image.new("RGBA", (strips[0][1].width, sum(s[1].height for s in strips)), (255, 255, 255, 255))
             draw = ImageDraw.Draw(contact)
             y = 0
-            for state, row_img in zip(ROW_ORDER, rows):
-                contact.paste(row_img, (0, y))
-                draw.text((6, y + CELL // 2 - 9), state, fill=(110, 110, 130), font=font)
-                y += row_img.height
-            pvp = os.path.join(args.preview, f"preview_{pet['id']}.png")
-            contact.save(pvp)
+            for label, strip in strips:
+                contact.paste(strip, (0, y))
+                draw.text((6, y + CELL // 2 - 9), label, fill=(110, 110, 130), font=font)
+                y += strip.height
+            return contact
+
+        if not args.only_crew:
+            for pet in ROSTER:
+                rows = [(state, [render_cell(pet, state, p).resize((CELL, CELL), Image.BOX)
+                                  for p in POSES.get(state, [{}])])
+                        for state in ROW_ORDER]
+                pvp = os.path.join(args.preview, f"preview_{pet['id']}.png")
+                contact_strip(rows).save(pvp)
+                print(f"preview: {pvp}")
+
+        if not args.no_crew:
+            rows = [(state, [render_crew_cell(p).resize((CELL, CELL), Image.BOX)
+                             for p in CREW_POSES.get(state, [{}])])
+                    for state in CREW_ROWS]
+            pvp = os.path.join(args.preview, "preview_cleanCrew.png")
+            contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
 
