@@ -48,6 +48,15 @@
 # z-bubbles drifting up the foot end. BED_PLACEMENT marks the logical spot
 # where a sleeping pet's feet land — keep it in sync with js/bed-anim.js.
 #
+# It also renders the emotion thought-bubble sheet shown when the pet ponders —
+# which mood to show is picked by js/thought.js from live stats.
+#
+#     sprites-v2/thoughtBubbles.png  — 512 x 640 px (4 columns x 5 rows)
+#
+# Rows are neutral / happy / sad / sick / hungry; each row is a four-cell pop
+# sequence: emerge → hold → drift & fade → ghost. Keep THOUGHT_EMOTIONS in sync
+# with the THOUGHT.rows list in js/thought.js.
+#
 # Usage:
 #     python tools/gen_sheets.py                 # writes sprites-v2/ (pets + crew + bed + items)
 #     python tools/gen_sheets.py --only-crew     # just the cleaning-crew sheet
@@ -56,6 +65,8 @@
 #     python tools/gen_sheets.py --no-xp         # skip the XP-coin FX sheet
 #     python tools/gen_sheets.py --only-items    # just the shop-item icons
 #     python tools/gen_sheets.py --only-bed      # just the bed sheet
+#     python tools/gen_sheets.py --only-thought  # just the thought-bubble sheet
+#     python tools/gen_sheets.py --no-thought    # skip the thought-bubble sheet
 #     python tools/gen_sheets.py --preview DIR   # contact sheets for eyeballing
 # ===================================================================
 
@@ -713,6 +724,183 @@ def make_bed_scene_preview(pet, path):
     img.save(path)
 
 
+# ===================== thought bubbles (emotion musings) =====================
+# The speech bubble that pops over the pet's head while it ponders — which
+# emotion it shows is picked by js/thought.js from live stats. Same grid rules
+# as everything else, but one four-cell pop sequence per emotion instead of
+# pose variations:
+#
+#     sprites-v2/thoughtBubbles.png  — 512 x 640 px (4 columns x 5 rows)
+#
+#     row 0: neutral   row 1: happy    row 2: sad
+#     row 3: sick      row 4: hungry
+#
+# Each row plays as emerge → hold → drift & fade → ghost: the bubble squeezes
+# out of its tail dots, holds with its emotion icon, then rises and dissolves.
+# The fades are baked straight into the alpha channel so js/thought.js only
+# steps background-position and drops the element — no CSS draws any of it.
+
+THOUGHT_EMOTIONS = ["neutral", "happy", "sad", "sick", "hungry"]
+THOUGHT_FRAME_COUNT = 4     # emerge / hold / drift+fade / ghost
+
+# Shared cloud palette — a soft near-white puff with a cool grey-blue outline
+# ring so the bubble stays legible against the LCD's green wash.
+THOUGHT_CLOUD = (250, 247, 238)
+THOUGHT_EDGE = (176, 193, 207)
+
+# The fluffy cloud is a cluster of overlapping blobs — a big main body plus
+# lobes around it. The two trailing dots walk down-left toward the pet's head.
+THOUGHT_BLOBS = [
+    (76, 50, 30, 26),   # main body
+    (51, 63, 17, 15),   # lower-left lobe
+    (98, 64, 18, 15),   # lower-right lobe
+    (64, 28, 13, 11),   # top bump
+    (91, 27, 11, 10),   # upper-right bump
+]
+THOUGHT_TAIL = [        # (cx, cy, radius) — smallest dot furthest from the cloud
+    (46, 95, 3.2),
+    (53, 78, 4.6),
+]
+
+
+def draw_thought_dot(pen, cx, cy, r):
+    """One mini-puff of the tail — an outlined blob with a lighter cloud face."""
+    pen.ell(cx, cy, r + .9, r + .9, THOUGHT_EDGE)          # outline ring first...
+    pen.ell(cx, cy, r, r, lighten(THOUGHT_CLOUD, .06))     # ...then the fill on top
+    if r > 4:                                              # the bigger puff gets a bump
+        pen.ell(cx + r * .75, cy - r * .55, r * .8, r * .8, THOUGHT_EDGE)
+        pen.ell(cx + r * .75, cy - r * .55, r * .62, r * .62, lighten(THOUGHT_CLOUD, .1))
+
+
+def draw_thought_tail(pen):
+    for cx, cy, r in THOUGHT_TAIL:
+        draw_thought_dot(pen, cx, cy, r)
+
+
+def draw_thought_cloud(pen):
+    # Outline the whole cluster first (slightly larger copies of every blob),
+    # then fill — same trick as giving any sprite a dark rim on the LCD.
+    for cx, cy, rx, ry in THOUGHT_BLOBS:
+        pen.ell(cx, cy, rx + 1.7, ry + 1.7, THOUGHT_EDGE)
+    for cx, cy, rx, ry in THOUGHT_BLOBS:
+        pen.ell(cx, cy, rx, ry, THOUGHT_CLOUD)
+    # A soft sheen across the upper-left lobe keeps the cloud from reading flat
+    pen.ell(61, 37, 10, 6.5, lighten(THOUGHT_CLOUD, .18))
+
+
+def draw_thought_neutral(pen):
+    """Dot eyes and a straight mouth — the pet isn't mulling anything in particular."""
+    ink = (94, 106, 132)      # calm slate-blue face
+    pen.ell(67, 41, 2.7, 3.1, ink)
+    pen.ell(85, 41, 2.7, 3.1, ink)
+    pen.line(70, 56, 82, 56, ink, w=1.6)
+
+
+def draw_thought_happy(pen):
+    """Caret eyes over a big open smile with rosy cheeks — plus the gold sparkles."""
+    eye = (94, 106, 132)
+    smile = (197, 100, 122)   # warm rose mouth, same family as the blush
+    for cx in (63, 89):       # little ^-eyes, like every happy pet pose
+        pen.line(cx - 3.4, 45, cx, 40, eye, w=1.7)
+        pen.line(cx, 40, cx + 3.4, 45, eye, w=1.7)
+
+    # Big open smile — pieslice like the pet's own bigSmile, tongue inside
+    pen.pieslice((62, 50, 90, 71), 20, 160, smile)
+    pen.ell(76, 64, 4.6, 2.7, lighten(smile, .35))
+
+    for cx in (50, 92):       # blush dots on either cheek
+        pen.ell(cx, 58, 3.6, 2.9, (233, 141, 152, 120))
+
+    # Gold sparkle crown around the cloud — same gold as every happy pose
+    for sx, sy, sr in ((33, 17, 4.1), (116, 15, 3.5), (24, 85, 2.7)):
+        pen.star(sx, sy, sr, (255, 219, 92))
+        pen.ell(sx, sy, max(.5, sr * .3), max(.5, sr * .3), (255, 255, 255, 240))
+
+
+def draw_thought_sad(pen):
+    """Slate eyes with a downturned mouth and one escaping blue tear."""
+    ink = (90, 103, 136)      # cooler than neutral — greyer today
+    tear = (116, 163, 230)    # the sleep-bubble z-blue
+    pen.ell(67, 41, 2.7, 3.1, ink)
+    pen.ell(85, 41, 2.7, 3.1, ink)
+
+    # Frown — the smile arc flipped so its corners hang down...
+    pen.arc((69, 48, 83, 61), 200, 320, ink, w=1.7)
+
+    pen.tri([(89, 44.5), (86.7, 49.8), (91.3, 49.8)], tear)   # tear: pointed tip...
+    pen.ell(89, 52, 2.5, 3, tear)                             # ...falling drop under the eye
+
+
+def draw_thought_sick(pen):
+    """A little red first-aid cross — the same crimson as the medicine kit."""
+    red = (212, 64, 64)
+    pen.rrect(73, 29.5, 81, 60.5, 2.6, red)    # vertical arm
+    pen.rrect(61, 41, 93, 49, 2.6, red)        # horizontal arm
+
+
+def draw_thought_hungry(pen):
+    """A crossed fork and spoon hovering over an empty plate."""
+    steel = (187, 195, 204)      # the shop icons' silverware sheen
+    steelD = darken(steel, .16)
+
+    pen.ell(76, 61, 17, 5, (203, 209, 218))        # plate rim...
+    pen.ell(76, 60, 14, 4.1, lighten(THOUGHT_CLOUD, .02))   # ...plate face
+
+    for tx in (58.5, 62, 65.5):                    # fork: three short tines
+        pen.line(tx, 30, tx, 37.5, steelD, w=.9)
+    pen.line(62, 37.5, 78, 54, steel, w=1.9)       # ...handle sweeping down-right
+
+    pen.ell(90, 28, 6, 7.5, steelD)                # spoon: oval bowl head
+    pen.ell(88.3, 25.8, 2.4, 2.8, lighten(steel, .15))   # tiny specular glint
+    pen.line(87.5, 35, 68, 52, steel, w=1.9)       # ...handle sweeping down-left
+
+
+THOUGHT_ICONS = {
+    "neutral": draw_thought_neutral,
+    "happy":   draw_thought_happy,
+    "sad":     draw_thought_sad,
+    "sick":    draw_thought_sick,
+    "hungry":  draw_thought_hungry,
+}
+
+
+def render_thought_cell(emotion, frame):
+    img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
+    pen = Pen(img)
+
+    if frame == 0:                        # emerge — a tiny bud squeezing out of the tail
+        draw_thought_tail(pen)
+        pen.ell(58, 71, 10, 9, THOUGHT_EDGE)
+        pen.ell(58, 71, 8, 7.2, THOUGHT_CLOUD)
+    else:
+        if frame == 3:                    # ghost — a faint memory drifting higher...
+            pen.yoff = -12
+        elif frame == 2:                  # first fade step as it starts to rise away
+            pen.yoff = -7
+
+        draw_thought_tail(pen)
+        draw_thought_cloud(pen)
+        THOUGHT_ICONS[emotion](pen)
+
+    # Baked-in dissolves: each fading frame keeps just a fraction of its alpha,
+    # so the whole cell eases out instead of vanishing mid-frame
+    fade = {2: .5, 3: .18}.get(frame, 1.0)
+    if fade < 1:
+        a = img.getchannel('A').point(lambda p: int(p * fade))
+        img.putalpha(a)
+
+    return img
+
+
+def make_thought_sheet():
+    sheet = Image.new("RGBA", (GRID_COLS * CELL, len(THOUGHT_EMOTIONS) * CELL), (0, 0, 0, 0))
+    for row, emotion in enumerate(THOUGHT_EMOTIONS):
+        for col in range(GRID_COLS):
+            cell = render_thought_cell(emotion, col).resize((CELL, CELL), Image.BOX)
+            sheet.paste(cell, (col * CELL, row * CELL), cell)
+    return sheet
+
+
 # ===================== shop-item icons =====================
 # One icon per entry of SHOP_ITEMS in js/shop.js — drawn into a single
 # 4 x 2 grid and read row-major by the store rows. Same draw primitives and
@@ -970,13 +1158,15 @@ def main():
     ap.add_argument("--no-items", action="store_true", help="skip the shop-item icons sheet")
     ap.add_argument("--only-bed", action="store_true", help="skip everything else, draw just the bed sheet")
     ap.add_argument("--no-bed", action="store_true", help="skip the bed sheet")
+    ap.add_argument("--only-thought", action="store_true", help="skip everything else, draw just the thought-bubble sheet")
+    ap.add_argument("--no-thought", action="store_true", help="skip the thought-bubble sheet")
     args = ap.parse_args()
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_dir = args.out or os.path.join(root, "sprites-v2")
     os.makedirs(out_dir, exist_ok=True)
 
-    if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed:
+    if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought:
         for pet in ROSTER:
             sheet = make_sheet(pet)
             path = os.path.join(out_dir, f"{pet['id']}.png")
@@ -984,32 +1174,38 @@ def main():
             frames = {s: len(POSES.get(s, [{}])) for s in ROW_ORDER}
             print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed:
+    if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought:
         sheet = make_crew_sheet()
         path = os.path.join(out_dir, "cleanCrew.png")
         sheet.save(path)
         frames = {s: len(CREW_POSES.get(s, [{}])) for s in CREW_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed):
+    if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed and not args.only_thought):
         sheet = make_xp_sheet()
         path = os.path.join(out_dir, "xpFx.png")
         sheet.save(path)
         frames = {s: len(XP_POSES.get(s, [{}])) for s in XP_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp):
+    if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp and not args.only_thought):
         sheet = make_bed_sheet()
         path = os.path.join(out_dir, "bed.png")
         sheet.save(path)
         print(f"{path}: {sheet.width}x{sheet.height}  rest row cells={BED_FRAME_COUNT}")
 
-    if not args.no_items and not args.only_xp and not args.only_bed:
+    if not args.no_items and not args.only_xp and not args.only_bed and not args.only_thought:
         sheet = make_item_sheet()
         path = os.path.join(out_dir, "shopItems.png")
         sheet.save(path)
         rows_used = (len(ITEM_ORDER) + GRID_COLS - 1) // GRID_COLS
         print(f"{path}: {sheet.width}x{sheet.height}  icons={ITEM_ORDER}")
+
+    if args.only_thought or (not args.no_thought and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed):
+        sheet = make_thought_sheet()
+        path = os.path.join(out_dir, "thoughtBubbles.png")
+        sheet.save(path)
+        print(f"{path}: {sheet.width}x{sheet.height}  rows={THOUGHT_EMOTIONS}  frames/row={THOUGHT_FRAME_COUNT}")
 
     if args.preview:
         os.makedirs(args.preview, exist_ok=True)
@@ -1034,7 +1230,7 @@ def main():
                 y += strip.height
             return contact
 
-        if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed:
+        if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought:
             for pet in ROSTER:
                 rows = [(state, [render_cell(pet, state, p).resize((CELL, CELL), Image.BOX)
                                   for p in POSES.get(state, [{}])])
@@ -1043,7 +1239,7 @@ def main():
                 contact_strip(rows).save(pvp)
                 print(f"preview: {pvp}")
 
-        if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed:
+        if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought:
             rows = [(state, [render_crew_cell(p).resize((CELL, CELL), Image.BOX)
                              for p in CREW_POSES.get(state, [{}])])
                     for state in CREW_ROWS]
@@ -1051,27 +1247,36 @@ def main():
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed):
+        if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed and not args.only_thought):
             rows = [("xp pop", [render_xp_cell(p).resize((CELL, CELL), Image.BOX)
                                 for p in XP_POSES["pop"][:GRID_COLS]])]
             pvp = os.path.join(args.preview, "preview_xpFx.png")
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp):
+        if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp and not args.only_thought):
             # One composite per pet: the exact landing spot js/bed-anim.js computes
             for pet in ROSTER:
                 pvp = os.path.join(args.preview, f"preview_scene_{pet['id']}.png")
                 make_bed_scene_preview(pet, pvp)
                 print(f"preview: {pvp}")
 
-        if not args.no_items and not args.only_xp and not args.only_bed:
+        if not args.no_items and not args.only_xp and not args.only_bed and not args.only_thought:
             # One labelled strip per shelf row — icons left-to-right in ITEM_ORDER
             rows = [("shelf row %d" % (row + 1),
                      [render_item_cell(item).resize((CELL, CELL), Image.BOX)
                       for item in ITEM_ORDER[row * GRID_COLS:(row + 1) * GRID_COLS]])
                      for row in range((len(ITEM_ORDER) + GRID_COLS - 1) // GRID_COLS)]
             pvp = os.path.join(args.preview, "preview_shopItems.png")
+            contact_strip(rows).save(pvp)
+            print(f"preview: {pvp}")
+
+        if args.only_thought or (not args.no_thought and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed):
+            # One labelled strip per emotion — its four pop-sequence frames in order
+            rows = [(emotion, [render_thought_cell(emotion, col).resize((CELL, CELL), Image.BOX)
+                               for col in range(THOUGHT_FRAME_COUNT)])
+                    for emotion in THOUGHT_EMOTIONS]
+            pvp = os.path.join(args.preview, "preview_thought.png")
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 

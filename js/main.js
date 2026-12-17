@@ -25,6 +25,7 @@ function initGame() {
 
     syncPoopElements(); // recreate any messes this pet left behind on screen
     startWandering();   // let it roam until sleep or death
+    initThoughts();     // let the pet mull things over as it goes (js/thought.js)
 
     // Set up intervals for stat decay
     setInterval(updateStats, 3000);
@@ -171,6 +172,7 @@ function restartGame() {
     cancelConsumeAnimation();  // …or a treat that was still being chewed
     cancelXpPopups();          // …or an XP chip still floating up
     cancelBedSequence();       // …or a bed mid-tuck-in for the pet before it died
+    initThoughts();            // fresh start — let this revived pet think again too
     clearAllPoops(); // a fresh start has no messes on screen
 
     // Greet the revived pet — otherwise the old "passed away" notice lingers

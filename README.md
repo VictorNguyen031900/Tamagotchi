@@ -153,6 +153,8 @@ The roster now runs on **animated sprite sheets** instead of static per-state PN
 
 The item shop gets its own sheet too — `sprites-v2/shopItems.png` — one icon cell per catalogue entry (consumables and upgrades alike), drawn by the same generator and shown at the start of each row in the store and bag. If that PNG is missing, rows gracefully fall back to plain text.
 
+And every so often the pet says what it's thinking: `sprites-v2/thoughtBubbles.png` holds one pop sequence per emotion (`neutral / happy / sad / sick / hungry`) that [`js/thought.js`](js/thought.js) floats over the pet's head — an ambient musing every ~20–45 seconds plus instant reactions when hunger or health dips below a warning line. The emotions are read straight from live stats, and the pops themselves are pure Pillow art with the fades baked into the alpha channel.
+
 ### How they're made
 
 Every pet in the roster is **drawn entirely by code** — no drawing app, no downloaded assets, and no AI image generation. [`tools/gen_sheets.py`](tools/gen_sheets.py) builds each sprite with plain `ImageDraw` primitives (ellipses, rounded rectangles, polygons, arcs) at 4× supersampling: shapes are described in readable logical coordinates on a 128px canvas, rendered four times larger, then box-filtered back down — which is what turns crisp edges into smooth anti-aliased ones. The soft flat-shaded look comes from deriving light and dark variants automatically from each pet's base color instead of hand-painting gradients.
