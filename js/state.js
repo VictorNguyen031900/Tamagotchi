@@ -21,7 +21,8 @@ let gameState = {
     lastUpdate: Date.now(),
     currentPet: 'pet1',
     currentAction: 'idle',
-    actionTimer: null
+    actionTimer: null,
+    gameHours: 9         // in-game clock (0–24) — day/night cycle; see js/day-night.js
 };
 
 // Per-pet stats store: each pet remembers its own hunger/happiness/health/energy and level/xp
@@ -61,6 +62,7 @@ const confirmResetModal = document.getElementById('confirmResetModal');
 const cancelResetBtn = document.getElementById('cancelResetBtn');
 const confirmResetBtn = document.getElementById('confirmResetBtn');
 const petElement = document.getElementById('pet'); // .pet — roaming area for the sprite
+const screenEl = document.getElementById('screen');   // .screen — carries data-phase for the day/night tint (js/day-night.js)
 const poopLayer = document.getElementById('poopLayer'); // .poop-layer — messes are dropped in here
 
 // Shop / gold (rendered & wired by js/shop.js; wallet label refreshed by js/ui.js)

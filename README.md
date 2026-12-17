@@ -26,6 +26,7 @@ Stats decay in real time while you're away. Feed, play with, and clean your pet 
 | **💩 Poop mechanics** | Feed a few times and the pet leaves a mess on screen (with animated stink lines curling off it); leave it and health drains, feed over it and it gets sick — Clean removes it |
 | **Animated sprite states** | Each state swaps in automatically — and now it actually animates: blinks & bobs while idle, chewing while eating, z's while sleeping, squash-and-stretch hops while playing, sparkles when happy |
 | **Retro roaming** | The pet hops randomly across the screen in chunky old-school LCD steps, pausing between walks and while sleeping or dead |
+| **🌙 Day/night cycle** | An in-game day passes every ~8 minutes — the LCD washes through dawn → dusk → night, the pet ambles slower after dark and takes itself to bed at nightfall ("The sun has set… goodnight."), then greets each new morning |
 | **Persistence** | Full save/restore via `localStorage`, including per-pet stats and the selected pet |
 | **Retro LCD shell** | Green-tinted screen with scanline overlay, plastic-device bezel, and a pixel font |
 | **8-bit audio** | Chiptune beeps, jingles & fanfares synthesized live via the Web Audio API — no sound files, offline-friendly; toggle with the discreet SND key on the shell (your preference is saved) |
@@ -70,6 +71,25 @@ Items fall into two categories:
 
 Dead pets don't go shopping. 💀
 
+### 🌙 Day & Night Cycle
+
+An in-game clock runs alongside real play, and a full 24-hour day passes in about **8 minutes**. The screen shifts as the phases turn:
+
+| Phase | Time of day | Mood |
+|---|---|---|
+| Night | 21:00 – 5:30 | Deep blue-green wash over the LCD |
+| Dawn | 5:30 – 7:30 | Soft peach morning light |
+| Daytime | 7:30 – 16:30 | The classic green screen — no tint at all |
+| Dusk | 16:30 – 21:00 | Warm amber sunset glow |
+
+At nightfall the pet takes itself into bed on its own (with a gentle "The sun has set… goodnight."), tap it or press **Sleep** again to wake it, and roaming halves after dark for a drowsier stroll. Coming out of night earns a quiet "A new day dawns." — you don't get woken up at dawn though; that's your call.
+
+- The clock only advances while the page is open (just like stat decay) and is saved alongside your progress, so it resumes exactly where you left off on reload. A fresh game — or a restart — begins at 9:00 in the morning.
+- Phases cross-fade over ~2.5 seconds. Gradients can't animate, so a tint overlay does the blending — see `.sky-tint` in [`style.css`](style.css).
+- Testing aid: **DEV → Day & Night** offers `-1 hour`, `+1 hour` and `jump to nightfall` chips for stepping through transitions without waiting.
+
+Tuning knobs live at the top of [`js/day-night.js`](js/day-night.js): raise `msPerHour` for a slower clock, edit the `phases` boundaries, or soften/deepen each tint in the stylesheet.
+
 ## 🚀 Getting Started
 
 No installation required — open [`index.html`](index.html) in any modern browser and go.
@@ -96,11 +116,16 @@ Tamagotchi/
 │   ├── sound.js        # Chiptune SFX engine, synthesized live via Web Audio
 │   ├── state.js        # Shared game state + DOM element references
 │   ├── wandering.js    # Pet roaming across the screen
+│   ├── day-night.js    # In-game clock, sky phases & nightfall (see "Day & Night Cycle")
 │   ├── poop.js         # Messes & the extra health drain they cause
+│   ├── clean-anim.js   # Mop-and-bucket sweep choreography
+│   ├── xp-anim.js      # "+N XP" chips + coin-flip sprite effects
+│   ├── bed-anim.js     # Bed pop-in, walk-to-bed & wake-up shows
 │   ├── pets.js         # Pet catalogue, modal picker & per-pet stats store
 │   ├── leveling.js     # XP, level-ups & decay scaling
 │   ├── gold.js         # Gold economy — coin payouts & wallet grants
 │   ├── shop.js         # Item catalogue, store modal & bag
+│   ├── dev.js          # Developer menu: vitals/gold/bag + clock test chips
 │   ├── storage.js      # localStorage save/load (incl. per-pet progress)
 │   ├── sheet.js        # Sprite-sheet rendering, frame ticker & legacy fallback
 │   ├── ui.js           # Stat bars, sprite rendering & modals
@@ -171,7 +196,6 @@ Things that would make this virtual pet even better:
 
 - **🌱 Evolution stages** — pets grow through baby → child → adult forms based on care history, like the original device
 - **🕹️ Mini-games** — memory or reaction mini-games that boost happiness more than plain play
-- **🌙 Day/night cycle** — pets get tired at night; sleep only works after a certain age
 - **📜 Care history & achievements** — an event log plus milestones ("Survived 7 days!", "Fed 100 meals")
 - **🔔 Notifications** — browser notifications when hunger gets critical while you're away
 - **💾 Export/import saves** — share or back up your pet in a single JSON file

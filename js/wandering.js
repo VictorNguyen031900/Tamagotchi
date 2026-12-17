@@ -20,6 +20,7 @@ let petPos = { x: 0, y: 0 };        // sprite position, px from .pet's top-left
 let petTarget = { x: 0, y: 0 };     // where the sprite is heading next
 let petFacingLeft = false;          // cosmetic flip when walking right-to-left
 let waitingForRetarget = false;     // true while the pet stands still between destinations
+let nightHalfTick = false;          // toggled every tick so roaming halves after dark (js/day-night.js)
 
 // Playable area inside the LCD screen (in .pet-relative pixels)
 function screenBounds() {
@@ -74,6 +75,13 @@ function scheduleRetarget() {
 // Runs every tick: take one chunky grid step unless sleeping, dead or mid-bed-show
 function wanderStep() {
     if (!gameState.isAlive || gameState.currentAction === 'sleep' || isBedActive()) return;
+
+    // After dark the pet ambles at half speed — it stands still on every other
+    // tick so the stroll feels drowsier (see js/day-night.js)
+    if (isNight()) {
+        nightHalfTick = !nightHalfTick;
+        if (nightHalfTick) return;
+    }
 
     const dx = petTarget.x - petPos.x;
     const dy = petTarget.y - petPos.y;

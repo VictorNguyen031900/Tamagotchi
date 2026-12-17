@@ -20,6 +20,7 @@ function saveGameState() {
             inventory: gameState.inventory,
             poopCount: gameState.poopCount,
             mealTracker: gameState.mealTracker,
+            gameHours: gameState.gameHours, // in-game day/night clock (js/day-night.js)
             isAlive: gameState.isAlive,
             currentPet: gameState.currentPet,
             petStats: petStats
@@ -50,6 +51,11 @@ function loadGameState() {
             gameState.gold = Math.max(0, parsedState.gold || 0);
             gameState.inventory = Object.assign({}, parsedState.inventory || {});
             gameState.isAlive = parsedState.isAlive !== false; // Default to true
+            // The in-game clock arrived later than everything else — older saves
+            // without it keep the default morning start time (js/state.js)
+            if (Number.isFinite(parsedState.gameHours)) {
+                gameState.gameHours = ((parsedState.gameHours % 24) + 24) % 24;
+            }
             gameState.currentPet = parsedState.currentPet || 'pet1';
             // A saved pet removed from AVAILABLE_PETS falls back to the first entry,
             // like it used to when the dropdown rebuilt itself on every load

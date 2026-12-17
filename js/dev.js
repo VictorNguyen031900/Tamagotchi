@@ -128,6 +128,40 @@ function devAddGold(amount) {
     showStatusMessage(`+${amount}g dropped in!`);
 }
 
+/* ================= Day & Night ================= */
+
+// Nudge the in-game clock by one whole hour so phase changes are easy to watch
+// (see js/day-night.js). The announcement line is skipped when the nudge itself
+// crosses a boundary and already says something.
+function devAddHour() {
+    const phaseChanged = advanceDayHours(1);
+    SFX.select();
+    if (!phaseChanged) {
+        showStatusMessage(`Clock nudged to ${formatDayTime(gameState.gameHours)}.`);
+    }
+}
+
+// The mirror of devAddHour: step the clock back an hour, wrapping midnight.
+function devSubHour() {
+    const phaseChanged = advanceDayHours(-1);
+    SFX.select();
+    if (!phaseChanged) {
+        showStatusMessage(`Clock nudged back to ${formatDayTime(gameState.gameHours)}.`);
+    }
+}
+
+// Skip ahead until it's night — the fastest way to see the nightfall tint and
+// auto-sleep without waiting for dusk. Landing right on 21:00 counts as already
+// being there, so no phase change fires and we say so instead.
+function devSetNight() {
+    const hoursAhead = (DAYNIGHT.phases.find(p => p.id === 'night').from - gameState.gameHours + 24) % 24;
+    const phaseChanged = advanceDayHours(hoursAhead);
+    SFX.select();
+    if (!phaseChanged) {
+        showStatusMessage(`It's already night — ${formatDayTime(gameState.gameHours)}.`);
+    }
+}
+
 /* ================= Inventory ================= */
 
 // Rebuild one row per catalogue entry: name + qty input + Set
@@ -210,6 +244,9 @@ function wireDevMenu() {
     add('devApplyProgress', applyDevProgress);
     add('devApplyGold', applyDevGold);
     add('devToggleImmortal', toggleImmortal);
+    add('devAddHour', devAddHour);
+    add('devSubHour', devSubHour);
+    add('devSetNight', devSetNight);
     add('devAdd10', () => devAddGold(10));
     add('devAdd100', () => devAddGold(100));
     add('devAdd1000', () => devAddGold(1000));

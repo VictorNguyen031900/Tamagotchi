@@ -29,6 +29,11 @@ function initGame() {
     // Set up intervals for stat decay
     setInterval(updateStats, 3000);
 
+    // Start the in-game day/night clock: tints the LCD as phases turn and puts
+    // the pet to bed at nightfall (see js/day-night.js)
+    initDayNight();
+    startDayNightClock();
+
     // Set up event listeners for buttons
     feedBtn.addEventListener('click', () => performAction('feed'));
     playBtn.addEventListener('click', () => performAction('play'));
@@ -151,7 +156,8 @@ function restartGame() {
         lastUpdate: Date.now(),
         currentPet: restartingPet,
         currentAction: 'idle',
-        actionTimer: null
+        actionTimer: null,
+        gameHours: DAYNIGHT.startHour // a fresh day starts at morning for this pet's world
     };
 
     // Only the restarted pet gets a fresh start; per-pet saves mean the

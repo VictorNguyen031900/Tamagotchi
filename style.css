@@ -82,6 +82,39 @@ body {
     pointer-events: none;
 }
 
+/* ---------------- Day / Night Cycle ---------------- */
+
+/* Tint overlay that washes the whole LCD as the in-game day turns. js/
+   day-night.js flips data-phase on .screen; gradients can't animate, but a
+   solid colour and opacity can, so phases cross-fade over ~2.5s. Daytime is
+   the base state (transparent) — everything else paints over it. */
+.sky-tint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-color: transparent;
+    opacity: 0;
+    transition: background-color 2.5s ease, opacity 2.5s ease;
+}
+
+/* A deep blue-green wash over the LCD — like a handheld whose backlight dimmed */
+.screen[data-phase="night"] .sky-tint {
+    background-color: #1f3a5c;
+    opacity: 0.65;
+}
+
+/* Early-morning peach light creeping in before full brightness */
+.screen[data-phase="dawn"] .sky-tint {
+    background-color: rgba(255, 214, 178, 0.4);
+    opacity: 1;
+}
+
+/* Warm amber as the sun drops — the colour of a Tamagotchi at golden hour */
+.screen[data-phase="dusk"] .sky-tint {
+    background-color: rgba(255, 168, 92, 0.36);
+    opacity: 1;
+}
+
 .pet {
     display: flex;
     align-items: center;

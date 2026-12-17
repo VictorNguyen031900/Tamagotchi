@@ -16,7 +16,7 @@
         <!-- Plastic shell -->
         <div class="device">
             <div class="screen-bezel">
-                <div class="screen">
+                <div class="screen" id="screen">
                     <div class="pet" id="pet">
                         <div id="petSprite" class="pet-sprite"></div>
                         <!-- Messes are dropped here as absolutely-positioned divs (managed by js/poop.js) -->
@@ -57,6 +57,9 @@
                             <span class="stat-value" id="energyValue">100%</span>
                         </div>
                     </div>
+
+                    <!-- Day/night tint overlay — js/day-night.js flips data-phase on .screen -->
+                    <div class="sky-tint" id="skyTint" aria-hidden="true"></div>
                 </div>
             </div>
 
@@ -130,6 +133,17 @@
                     <button id="devToggleImmortal" type="button" class="dev-key">OFF</button>
                 </div>
                 <p class="dev-note">Keeps this pet alive while you experiment — off again turns death back on. Resets when the page reloads.</p>
+            </section>
+
+            <!-- Day/night testing aids — nudge the in-game clock (js/day-night.js) -->
+            <section class="dev-section">
+                <h3>Day & Night</h3>
+                <div class="dev-quick-row">
+                    <button id="devSubHour" type="button" class="dev-chip">-1 hour</button>
+                    <button id="devAddHour" type="button" class="dev-chip">+1 hour</button>
+                    <button id="devSetNight" type="button" class="dev-chip">jump to nightfall</button>
+                </div>
+                <p class="dev-note">Walks the in-game clock backward and forward so you can watch phases change — or skip straight past dusk to test the nightfall tint and auto-sleep.</p>
             </section>
 
             <!-- Level & XP set directly — handy for testing decay scaling -->
@@ -245,6 +259,7 @@
     <script src="js/sound.js"></script>      <!-- chiptune SFX, synthesized live via Web Audio -->
     <script src="js/state.js"></script>     <!-- game state + DOM refs -->
     <script src="js/wandering.js"></script><!-- pet roaming across the LCD -->
+    <script src="js/day-night.js"></script><!-- in-game day/night clock, LCD tint & nightfall (see js/day-night.js) -->
     <script src="js/poop.js"></script>      <!-- messes & health drain -->
     <script src="js/clean-anim.js"></script><!-- mop-and-bucket clean-up choreography -->
     <script src="js/xp-anim.js"></script>   <!-- coin-flip sprite FX + "+N" chip over the LCD -->
