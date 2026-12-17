@@ -903,8 +903,8 @@ body {
 .consumed-item {
     position: absolute;
     z-index: 5;        /* floats above the messes and the roaming sprite */
-    width: 30px;       /* = CONSUME.sizePx in js/shop.js */
-    height: 30px;
+    width: 48px;       /* = CONSUME.sizePx in js/shop.js — keep in sync */
+    height: 48px;
     background-repeat: no-repeat;
     pointer-events: none;
     animation: itemPopIn .24s ease-out;   /* = CONSUME.popInMs */
@@ -927,4 +927,194 @@ body {
 
 .consumed-item.biting {
     animation: itemBite .85s ease-in forwards;   /* = CONSUME.biteMs */
+}
+
+/* ---------------- Developer menu (DEV key + modal) ---------------- */
+
+/* Discreet DEV key pinned to a page corner — OUTSIDE the device shell on
+   purpose, so it never reads as part of the toy. Hidden beneath the modal
+   overlay while that dialog is open (z-index below .modal). */
+.dev-btn {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 900;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 7px;
+    color: #ffffff;
+    letter-spacing: 1px;
+    background: linear-gradient(#9aa2b0, #7f8896);
+    opacity: 0.55;
+    box-shadow: 0 2px 4px rgba(40, 60, 80, 0.2);
+    transition: opacity 0.15s ease, transform 0.08s ease;
+}
+
+.dev-btn:hover {
+    opacity: 1;
+    background: linear-gradient(#a3abba, #87929f);
+}
+
+.dev-btn:active {
+    opacity: 1;
+    transform: translateY(1px);
+}
+
+/* A roomier, left-aligned dialog that scrolls when it grows taller than the viewport */
+.dev-modal-content {
+    max-width: 360px;
+    text-align: left;
+    max-height: calc(100vh - 28px);
+    overflow-y: auto;
+}
+
+/* Teal title instead of the death-red, so it reads as "tool" not "danger" */
+#devModal .modal-content h2 {
+    color: #3f9e8a;
+}
+
+.dev-note {
+    font-size: 6.5px;
+    margin-bottom: 16px;
+}
+
+/* One card per feature — Vitals / Progress / Wallet / Inventory */
+.dev-section {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: linear-gradient(#ffffff, #f3f5f8);
+    box-shadow: inset 0 1px 3px rgba(60, 75, 90, 0.08),
+                0 1px 2px rgba(40, 60, 80, 0.08);
+}
+
+.dev-section h3 {
+    margin: 0 0 10px;
+    font-size: 7.5px;
+    color: #4a505b;
+    letter-spacing: 0.5px;
+}
+
+/* Label + number input rows */
+.dev-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.dev-row label {
+    flex-shrink: 0;
+    font-size: 6.5px;
+    color: #4a505b;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+/* Small device-style field for every number input in the menu */
+.dev-section input[type="number"] {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 8px;
+    border: 2px solid #c3cad6;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 8px;
+    color: #4a505b;
+    background: #ffffff;
+}
+
+.dev-section input[type="number"]:focus {
+    outline: none;
+    border-color: #5fb8ac;
+    box-shadow: 0 0 0 2px rgba(95, 184, 172, 0.25);
+}
+
+/* Chunky grey key for section actions (Apply Vitals, Set Gold, Set …) */
+.dev-key {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 6.5px;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+    background: linear-gradient(#b9c0cc, #9aa2b0);
+    box-shadow: 0 2px 0 #7d8492,
+                inset 0 1px 2px rgba(255, 255, 255, 0.3);
+    transition: background 0.08s ease, transform 0.08s ease;
+}
+
+.dev-key:hover {
+    background: linear-gradient(#c3cad6, #a3abba);
+}
+
+.dev-key:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 #7d8492,
+                inset 0 1px 2px rgba(255, 255, 255, 0.3);
+}
+
+/* Same key stretched across a whole section when it's the only action there */
+.dev-key.dev-wide {
+    display: block;
+    width: 100%;
+}
+
+/* Row of little chips for quick actions (+gold, stock-all, empty bag) */
+.dev-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.dev-chip {
+    padding: 6px 9px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 6.5px;
+    color: #4a505b;
+    letter-spacing: 0.5px;
+    background: linear-gradient(#ffffff, #dfe3ea);
+    box-shadow: 0 2px 0 #adb4bf,
+                0 3px 6px rgba(40, 60, 80, 0.12),
+                inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    transition: background 0.08s ease;
+}
+
+.dev-chip:hover {
+    background: linear-gradient(#ffffff, #d4dae2);
+}
+
+.dev-chip:active {
+    transform: translateY(1px);
+}
+
+/* One bag entry per line: name on the left, qty field + Set on the right */
+.dev-item-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+}
+
+.dev-item-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 6.5px;
+    color: #4a505b;
+    letter-spacing: 0.5px;
+}
+
+/* The qty field only needs two digits — keep it slim */
+.dev-item-row input[type="number"] {
+    flex-shrink: 0;
+    width: 58px;
 }

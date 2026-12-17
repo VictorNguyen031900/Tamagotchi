@@ -77,6 +77,10 @@ function initGame() {
     soundBtn.addEventListener('click', toggleSound);
     syncSoundButton();
 
+    // Developer menu key opens the corner modal; all its controls wire themselves up in js/dev.js
+    devBtn.addEventListener('click', showDevMenu);
+    wireDevMenu();
+
     // Restart confirmation dialog: cancel, confirm, backdrop click, or Escape all close it
     cancelResetBtn.addEventListener('click', hideConfirmReset);
     confirmResetBtn.addEventListener('click', () => {

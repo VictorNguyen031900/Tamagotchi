@@ -90,6 +90,81 @@
         <p class="game-info">Click on the pet to interact with it!</p>
     </div>
 
+    <!-- Discreet DEV key pinned to a page corner — deliberately OUTSIDE the
+         device shell so it never reads as part of the toy (js/dev.js) -->
+    <button id="devBtn" class="dev-btn" title="Open the developer menu" aria-label="Open the developer menu">DEV</button>
+
+    <!-- Developer menu: direct controls for this pet's stats, gold and bag -->
+    <div id="devModal" class="modal">
+        <div class="modal-content dev-modal-content">
+            <h2>DEV MENU</h2>
+            <p class="dev-note">Direct controls for this pet. Every change saves instantly.</p>
+
+            <!-- Vitals: clamp to 0–100 on apply (js/dev.js) -->
+            <section class="dev-section">
+                <h3>Vitals</h3>
+                <div class="dev-row">
+                    <label for="devHunger">Hunger</label>
+                    <input type="number" id="devHunger" min="0" max="100" step="1">
+                </div>
+                <div class="dev-row">
+                    <label for="devHappiness">Happiness</label>
+                    <input type="number" id="devHappiness" min="0" max="100" step="1">
+                </div>
+                <div class="dev-row">
+                    <label for="devHealth">Health</label>
+                    <input type="number" id="devHealth" min="0" max="100" step="1">
+                </div>
+                <div class="dev-row">
+                    <label for="devEnergy">Energy</label>
+                    <input type="number" id="devEnergy" min="0" max="100" step="1">
+                </div>
+                <button id="devApplyVitals" type="button" class="dev-key dev-wide">Apply Vitals</button>
+            </section>
+
+            <!-- Level & XP set directly — handy for testing decay scaling -->
+            <section class="dev-section">
+                <h3>Progress</h3>
+                <div class="dev-row">
+                    <label for="devLevel">Level</label>
+                    <input type="number" id="devLevel" min="1" step="1">
+                </div>
+                <div class="dev-row">
+                    <label for="devExp">EXP</label>
+                    <input type="number" id="devExp" min="0" step="1">
+                </div>
+                <button id="devApplyProgress" type="button" class="dev-key dev-wide">Apply Progress</button>
+            </section>
+
+            <!-- Wallet: exact-amount set plus quick top-up chips -->
+            <section class="dev-section">
+                <h3>Wallet</h3>
+                <div class="dev-row">
+                    <label for="devGold">Gold (g)</label>
+                    <input type="number" id="devGold" min="0" step="1">
+                </div>
+                <button id="devApplyGold" type="button" class="dev-key dev-wide">Set Gold</button>
+                <div class="dev-quick-row">
+                    <button id="devAdd10" type="button" class="dev-chip">+10g</button>
+                    <button id="devAdd100" type="button" class="dev-chip">+100g</button>
+                    <button id="devAdd1000" type="button" class="dev-chip">+1000g</button>
+                </div>
+            </section>
+
+            <!-- One row per SHOP_ITEMS entry, rebuilt on open (js/dev.js) -->
+            <section class="dev-section">
+                <h3>Inventory</h3>
+                <div id="devInventoryList"></div>
+                <div class="dev-quick-row">
+                    <button id="devStockAll" type="button" class="dev-chip">Stock all ×5</button>
+                    <button id="devEmptyBag" type="button" class="dev-chip">Empty bag</button>
+                </div>
+            </section>
+
+            <button id="closeDevBtn" class="action-btn">Done</button>
+        </div>
+    </div>
+
     <!-- Confirmation dialog shown before an anytime restart -->
     <div id="confirmResetModal" class="modal">
         <div class="modal-content">
@@ -167,6 +242,7 @@
     <script src="js/storage.js"></script>   <!-- localStorage save/load -->
     <script src="js/gold.js"></script>      <!-- care actions pay coins (see js/actions.js) -->
     <script src="js/shop.js"></script>       <!-- item catalogue, store modal & bag -->
+    <script src="js/dev.js"></script>        <!-- developer menu: direct stats/gold/bag controls -->
     <script src="js/sheet.js"></script>     <!-- animated sprite sheets + legacy fallback -->
     <script src="js/ui.js"></script>        <!-- bars, sprite, modals -->
     <script src="js/stats.js"></script>     <!-- stat decay tick + death check -->

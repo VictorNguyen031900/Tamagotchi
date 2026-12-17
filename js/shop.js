@@ -143,7 +143,7 @@ function itemIconStyle(item, sizePx) {
 // crumbs + sparkles (spawnSparkles comes from js/clean-anim.js). Timing here
 // must stay in sync with .consumed-item / @keyframes itemBite in style.css.
 const CONSUME = {
-    sizePx: 30,      // on-screen size of the sprite while it's being eaten
+    sizePx: 48,      // on-screen size of the sprite while it's being eaten — keep in sync with .consumed-item in style.css
     popInMs: 240,    // bounce-in before the first bite lands
     biteMs: 850      // shrink-and-vanish duration of the chomp
 };

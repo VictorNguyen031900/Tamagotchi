@@ -74,6 +74,10 @@ const shopTabBag = document.getElementById('shopTabBag');
 const shopList = document.getElementById('shopList');
 const bagList = document.getElementById('bagList');
 
+// Developer menu — DEV corner key outside the shell + modal (rendered & wired by js/dev.js)
+const devBtn = document.getElementById('devBtn');
+const devModal = document.getElementById('devModal');
+
 // Standalone inventory view (BAG key → modal; see js/shop.js)
 const bagBtn = document.getElementById('bagBtn');
 const bagCountLabel = document.getElementById('bagCountLabel'); // item count rides under the BAG label
