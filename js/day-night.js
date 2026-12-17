@@ -155,6 +155,8 @@ function putPetToSleep() {
     if (!gameState.isAlive) return;
     if (isBedActive() || gameState.currentAction === 'sleep') return; // already tucked in
 
+    SFX.sleep(); // same lullaby as a manual Sleep — you'll hear when the pet heads to bed
+
     const started = startBedSequence(); // full choreography where the bed art exists…
     if (!started) {
         // No bed sprite — fall back to the classic frozen sleep pose so nights

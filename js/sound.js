@@ -19,13 +19,15 @@ const MASTER_VOLUME = 0.85;            // leaves headroom for overlapping effect
 const MUTE_KEY = 'tamagotchiSoundMuted';
 
 // Browser autoplay policy: any first interaction unlocks audio. Both
-// pointer and key events count as a gesture, so keyboard-only players
-// get sound too; the listeners detach once one has fired.
+// pointer and key events count as a gesture; the listeners stay attached so
+// a context that Chrome suspended in the background (e.g., an unfocused tab)
+// self-heals on the next click or keypress, too. ensureAudio() is idempotent
+// and cheap when nothing needs fixing.
 function unlockAudio() {
     ensureAudio();
 }
-document.addEventListener('pointerdown', unlockAudio, { once: true });
-document.addEventListener('keydown', unlockAudio, { once: true });
+document.addEventListener('pointerdown', unlockAudio);
+document.addEventListener('keydown', unlockAudio);
 
 // Create (once) and resume the shared AudioContext + noise buffer
 function ensureAudio() {
