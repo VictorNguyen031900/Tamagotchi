@@ -57,7 +57,6 @@ const sleepBtn = document.getElementById('sleepBtn');
 const cleanBtn = document.getElementById('cleanBtn');
 const resetBtn = document.getElementById('resetBtn');
 const soundBtn = document.getElementById('soundBtn'); // discreet sound on/off key (see js/sound.js)
-const styleBtn = document.getElementById('styleBtn'); // discrete cleaning-show style key (js/clean-anim.js)
 const confirmResetModal = document.getElementById('confirmResetModal');
 const cancelResetBtn = document.getElementById('cancelResetBtn');
 const confirmResetBtn = document.getElementById('confirmResetBtn');

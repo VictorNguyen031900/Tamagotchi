@@ -4,20 +4,13 @@
     glide over to each mess in turn, scrub it away under a spray of
     sparkles, take a victory twirl and then head for the exit.
 
-    The artwork itself is pure CSS (see .clean-crew / .mop / .bucket /
-    .sparkle in style.css); this file only builds the crew, moves it and
-    schedules each step of the choreography. It reuses screenBounds()
+    The artwork is sprite-based: walk/scrub/joy frames from
+    sprites-v2/cleanCrew.png, drawn with the same tools as the pet sheets
+    (tools/gen_sheets.py). This file only builds the crew overlay, moves it
+    and schedules each step of the choreography. It reuses screenBounds()
     from wandering.js, poopLayer from state.js, the poops list and
     clearAllPoops() from poop.js, and playNoise() from sound.js for a
     subtle swish per scrub stroke.
-
-    Two versions of the same choreography can be shown:
-      'css'    — pure-CSS mop & bucket art (the original show)
-      'sprite' — frame sprites from sprites-v2/cleanCrew.png, drawn with
-                 the same tools as the pet sheets (tools/gen_sheets.py);
-                 if that PNG is missing the CSS art takes over automatically
-   The style key on the device shell toggles between them and remembers
-   the choice in localStorage.
 
     Entry points:
       startCleaningAnimation()  — called by js/actions.js on clean-up;
@@ -35,28 +28,24 @@ const CLEAN = {
     legMaxMs: 460,     // longest — short hops never slow down more than this
     pxPerMs: 1.5,      // walk speed; distance × this = leg duration (clamped)
     strokesPerPile: 3, // swish strokes per mess before it's gone
-    strokeMs: 200,     // one stroke — keep in sync with .mop.swishing in style.css
+    strokeMs: 200,     // one stroke — scrub row frames tick at this same pace
     pauseBetweenMs: 170, // little pause after a mess is finished
     victoryPauseMs: 300, // twirl time before the crew leaves
     leaveMs: 480       // slide out of the screen
 };
 
-/* Crew geometry — these numbers anchor JS positioning and must stay in sync
-   with the .clean-crew layout in style.css. The point (MOP_CENTER_X,
-   HEAD_DROP_Y) is where the mop head meets the floor while it scrubs a pile:
-   that's where .mop sits inside the crew box (.mop centre at 46px from the
-   left edge, head ground-line ~58px down from the top). */
+/* Crew geometry — these numbers anchor JS positioning. The sheet's mop-head
+   ground point (MOP_BASE in tools/gen_sheets.py, logical 80,100) is what gets
+   planted on the pile being scrubbed; .sprite-crew's screen-space offset in
+   style.css lands it at exactly (MOP_CENTER_X, HEAD_DROP_Y) from the box's
+   top-left corner. */
 const CREW_W = 92;         // .clean-crew box width (px) — keep in sync with CSS
-const MOP_CENTER_X = 46;   // x offset of the mop's centre-line from the box edge
+const MOP_CENTER_X = 46;   // x offset of the mop-head ground point from the box edge
 const HEAD_DROP_Y = 58;    // y offset from the box top down to the mop-head floor point
 
-/* Sprite version — keep in sync with tools/gen_sheets.py (CREW_ROWS / CREW_POSES).
-   One PNG per show: 4 columns × 3 rows of 128px cells, each cell drawn at
-   display size .sprite-crew framePx below. The sheet's mop-head ground point
-   (logical 80,100) is what gets planted on the pile being scrubbed — see
-   .sprite-crew in style.css for the screen-space offset that achieves it. */
-const STYLE_KEY = 'tamagotchiCleanStyle';
-let cleanStyle = 'css'; // overwritten from localStorage below
+/* Sprite sheet — keep in sync with tools/gen_sheets.py (CREW_ROWS / CREW_POSES).
+   One PNG: 4 columns × 3 rows of 128px cells, each cell drawn at display size
+   .sprite-crew framePx below. */
 const CREW_SHEET = {
     file: './sprites-v2/cleanCrew.png',
     cols: 4,        // grid columns of the sheet (matches GRID_COLS in the generator)
@@ -66,31 +55,11 @@ const CREW_SHEET = {
     tickMs: { walk: 150, scrub: CLEAN.strokeMs, joy: 120 } // frame pacing per phase
 };
 
-// The chosen style is remembered between visits (silent if storage is blocked)
-try {
-    const saved = localStorage.getItem(STYLE_KEY);
-    if (saved === 'sprite' || saved === 'css') cleanStyle = saved;
-} catch (e) {}
-
-function isSpriteStyle() { return cleanStyle === 'sprite'; }
-
-// Flip the show style and persist it. Called by the STYLE key on the shell
-// (js/main.js); returns the mode we just switched to, for the status message.
-function toggleCleanStyle() {
-    cleanStyle = isSpriteStyle() ? 'css' : 'sprite';
-    try { localStorage.setItem(STYLE_KEY, cleanStyle); } catch (e) {}
-    return cleanStyle;
-}
-
 // Preload the sprite sheet once at page load so it's warm by the first
-// Clean press. The browser fetches frames on demand while a show runs; if
-// the PNG is missing we fall back to the CSS art mid-show.
-let crewSheetOk = null; // true: loaded · false: missing · null: still loading
+// Clean press. The browser fetches frames on demand while a show runs.
 const crewSheetImg = new Image();
-crewSheetImg.onload = () => { crewSheetOk = true; };
 crewSheetImg.onerror = () => {
-    crewSheetOk = false;
-    console.warn('clean-anim.js: sprites-v2/cleanCrew.png is missing — using the CSS mop');
+    console.warn('clean-anim.js: sprites-v2/cleanCrew.png is missing — the cleaning show will render blank');
 };
 crewSheetImg.src = CREW_SHEET.file;
 
@@ -98,15 +67,9 @@ let spritePhase = 'walk';  // which sheet row the ticker should cycle through
 let spriteFrame = 0;       // current frame column for that phase
 let spriteChainTimer = null; // pending next-frame timer, cancelled on phase change
 
-// Start cycling a sheet row. Called at every choreography phase change;
-// no-ops in CSS mode or when the sprite sheet isn't available (the show
-// then keeps using the DOM/CSS mop parts).
+// Start cycling a sheet row. Called at every choreography phase change.
 function setSpritePhase(phase) {
-    if (!isSpriteStyle() || !crewEl) return;
-    if (crewSheetOk === false) {        // sheet missing → css art takes over for good
-        crewEl.classList.remove('mode-sprite');
-        return;
-    }
+    if (!crewEl) return;
     spritePhase = phase;
     spriteFrame = 0;
     clearTimeout(spriteChainTimer);    // retire the previous phase's frame chain
@@ -118,7 +81,7 @@ function setSpritePhase(phase) {
 // step with the swish timing because both use CLEAN.strokeMs)
 function scheduleSpriteNext() {
     spriteChainTimer = later(() => {
-        if (!crewEl || !isSpriteStyle()) return;
+        if (!crewEl) return;
         const n = CREW_SHEET.frames[spritePhase];
         spriteFrame = (spriteFrame + 1) % n;
         showSpriteFrame(spritePhase, spriteFrame);
@@ -190,9 +153,9 @@ function later(fn, ms) {
     cleanTimers.push(id);
 }
 
-// Build the mop-and-bucket overlay and drop it into the messes' coordinate space.
-// .crew-inner mirrors when walking left (.clean-crew.flip), while .crew-hop keeps
-// its own transforms for the bounce-in and walk-bounce animations.
+// Build the sprite-sheet crew overlay and drop it into the messes' coordinate
+// space. .crew-inner mirrors when walking left (.clean-crew.flip), while
+// .crew-hop keeps its own transforms for the bounce-in and walk-bounce effects.
 function buildCrewElement() {
     const crew = document.createElement('div');
     crew.className = 'clean-crew';
@@ -201,8 +164,6 @@ function buildCrewElement() {
         '<div class="crew-inner">' +
             '<div class="crew-hop">' +
                 '<div class="sprite-crew"></div>' +
-                '<div class="mop"></div>' +
-                '<div class="bucket"><span class="foam f1"></span><span class="foam f2"></span></div>' +
                 '<div class="crew-shadow"></div>' +
             '</div>' +
         '</div>';
@@ -210,12 +171,8 @@ function buildCrewElement() {
     crewEl = crew;
     poopLayer.appendChild(crew);
 
-    // Sprite mode hides the CSS parts behind .sprite-crew and starts cycling
-    // its first frame; missing-sheet fallback then swaps back to the CSS art.
-    if (isSpriteStyle()) {
-        crew.classList.add('mode-sprite');
-        showSpriteFrame('walk', 0);
-    }
+    // Park the overlay on the sheet's walk row and start cycling it
+    showSpriteFrame('walk', 0);
 }
 
 // Walk order: closest mess first, then whatever is nearest the next spot
@@ -325,13 +282,6 @@ function scrubPile() {
     function nextStroke() {
         if (!crewEl || !run || stroke >= CLEAN.strokesPerPile) return finish();
 
-        // Replay the CSS swish by toggling the class with a reflow in between
-        // (no-ops when sprite mode has the DOM mop hidden)
-        const mop = crewEl.querySelector('.mop');
-        mop.classList.remove('swishing');
-        void mop.offsetWidth;
-        mop.classList.add('swishing');
-
         if (stroke === 1) {
             // Halfway through: the pile starts shrinking under the mop
             pile.classList.add('wiping');
@@ -353,14 +303,12 @@ function scrubPile() {
     nextStroke();
 }
 
-// Last mess gone: twirl the mop once, then slide the crew up and out
+// Last mess gone: hop the crew around for joy, then slide it up and out
 function victoryTwirlAndLeave() {
-    setSpritePhase('joy'); // sprite mode hops for joy; CSS mode gets its own twirl spin
-    const mop = crewEl.querySelector('.mop');
+    setSpritePhase('joy'); // the sheet's joy row hops about while we twinkle off
     later(() => {
         if (!crewEl) return;
         spawnSparkles(parseCrewPos().x + MOP_CENTER_X, parseCrewPos().y + HEAD_DROP_Y - 8); // a final shimmer
-        mop.classList.add('twirling');
         later(() => {
             if (!crewEl) return;
             const cur = parseCrewPos();
