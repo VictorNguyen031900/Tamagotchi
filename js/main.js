@@ -35,10 +35,14 @@ function initGame() {
     sleepBtn.addEventListener('click', () => performAction('sleep'));
     cleanBtn.addEventListener('click', () => performAction('clean'));
 
-    // Set up pet click interaction
+    // Set up pet click interaction — a sleeping pet gets woken up by a tap
     petSprite.addEventListener('click', () => {
         if (gameState.isAlive) {
-            performAction('play');
+            if (isBedActive()) {
+                wakeFromBed();   // tapping the sleeping pet wakes it, like a gentle poke
+            } else {
+                performAction('play');
+            }
         }
     });
 
@@ -160,6 +164,7 @@ function restartGame() {
     cancelCleaningAnimation(); // stop any mop show that was mid-sweep
     cancelConsumeAnimation();  // …or a treat that was still being chewed
     cancelXpPopups();          // …or an XP chip still floating up
+    cancelBedSequence();       // …or a bed mid-tuck-in for the pet before it died
     clearAllPoops(); // a fresh start has no messes on screen
 
     // Greet the revived pet — otherwise the old "passed away" notice lingers

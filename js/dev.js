@@ -11,6 +11,29 @@
 // Tiny element-fetch shortcut used inside this file only
 const devEl = id => document.getElementById(id);
 
+/* ================= Immortal Mode (a testing aid) ================= */
+
+// A per-session "keep my pet alive" switch — handy while poking around other
+// systems without risking a test pal. Stats decay as usual but nothing dies
+// until you flip it off, so death still works exactly like normal when you
+// want to test it. Deliberately not saved: it resets on page reload so it can
+// never leak into real play. js/stats.js reads this flag on every decay tick.
+let immortalMode = false;
+
+// Flip the mode and keep the DEV key's look/label in sync
+function setImmortal(on) {
+    immortalMode = on;
+    const btn = devEl('devToggleImmortal');
+    if (btn) {
+        btn.textContent = on ? 'ON' : 'OFF';
+        btn.classList.toggle('dev-on', on);
+        btn.title = on ? 'Turn immortal mode off' : 'Turn immortal mode on';
+    }
+    showStatusMessage(on ? 'Immortal Mode ON — your pet won’t die.' : 'Immortal Mode off. Death enabled again.');
+}
+
+function toggleImmortal() { setImmortal(!immortalMode); }
+
 /* ================= Show / hide ================= */
 
 function showDevMenu() {
@@ -52,6 +75,13 @@ function renderDevStats() {
     devEl('devLevel').value = gameState.level;
     devEl('devExp').value = gameState.xp;
     devEl('devGold').value = gameState.gold;
+
+    // Keep the immortal key's look/label truthful if it was toggled earlier
+    const immBtn = devEl('devToggleImmortal');
+    if (immBtn) {
+        immBtn.textContent = immortalMode ? 'ON' : 'OFF';
+        immBtn.classList.toggle('dev-on', immortalMode);
+    }
 }
 
 // Push the four Vitals inputs into gameState
@@ -179,6 +209,7 @@ function wireDevMenu() {
     add('devApplyVitals', applyDevVitals);
     add('devApplyProgress', applyDevProgress);
     add('devApplyGold', applyDevGold);
+    add('devToggleImmortal', toggleImmortal);
     add('devAdd10', () => devAddGold(10));
     add('devAdd100', () => devAddGold(100));
     add('devAdd1000', () => devAddGold(1000));

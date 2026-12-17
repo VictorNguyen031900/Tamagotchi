@@ -22,6 +22,17 @@ function performAction(action) {
         return;
     }
 
+    // Bed-show bookkeeping (js/bed-anim.js): any key but Sleep interrupts a
+    // mid-stroll pet or sends the bed away; Sleep either wakes an already
+    // sleeping pet or starts the full tuck-in choreography.
+    let startedBedShow = false;
+    if (action !== 'sleep') {
+        cancelBedSequence();
+    } else if (isBedActive()) {
+        wakeFromBed();   // pressing Sleep again on a sleeping pet wakes it up
+        return;
+    }
+
     // Map actions to sprite names (for clean action)
     let spriteAction = action;
     if (action === 'clean') {
@@ -69,6 +80,10 @@ function performAction(action) {
             hungerChange = -5;
             SFX.sleep();
             statusText = "Zzz... I feel refreshed!";
+            // A bed pops in and the pet strolls onto it — see js/bed-anim.js.
+            // Returns false (reduced motion, missing sheet or a dead pet) so we
+            // keep the old instant sleep pose in those cases.
+            startedBedShow = startBedSequence();
             break;
         case 'clean':
             healthChange = 15;
@@ -131,11 +146,14 @@ function performAction(action) {
     // Update UI immediately after action
     updateUI();
 
-    // Reset to idle state after 2 seconds
-    gameState.actionTimer = setTimeout(() => {
-        if (gameState.isAlive && gameState.currentAction !== 'idle') {
-            gameState.currentAction = 'idle';
-            updatePetSprite();
-        }
-    }, 2000);
+    // Reset to idle state after 2 seconds — except when this press tucked the
+    // pet into bed; a sleeping pet stays asleep until something wakes it up
+    if (!startedBedShow) {
+        gameState.actionTimer = setTimeout(() => {
+            if (gameState.isAlive && gameState.currentAction !== 'idle') {
+                gameState.currentAction = 'idle';
+                updatePetSprite();
+            }
+        }, 2000);
+    }
 }

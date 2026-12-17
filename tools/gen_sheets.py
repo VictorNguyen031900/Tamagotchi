@@ -10,7 +10,7 @@
 # Cells are 128x128 native; rows top-to-bottom are:
 #
 #     row 0: dead   row 1: eat    row 2: happy
-#     row 3: idle   row 4: play   row 5: sleep
+#     row 3: idle   row 4: walk   row 5: play   row 6: sleep
 #
 # Columns hold each state's animation frames (unused columns stay fully
 # transparent). Keep POSE_COUNTS / ROW_MAP in sync with js/sheet.js.
@@ -39,13 +39,23 @@
 # One icon per catalogue entry, read row-major from ITEM_ORDER below; keep it
 # in sync with SHOP_ITEMS in js/shop.js.
 #
+# And finally the bed sprite sheet used by the sleep choreography in
+# js/bed-anim.js:
+#
+#     sprites-v2/bed.png    — 512 x 128 px (4 columns x 1 row)
+#
+# One "rest" row of four frames: a cozy bed with a pink-trimmed pillow and
+# z-bubbles drifting up the foot end. BED_PLACEMENT marks the logical spot
+# where a sleeping pet's feet land — keep it in sync with js/bed-anim.js.
+#
 # Usage:
-#     python tools/gen_sheets.py                 # writes sprites-v2/ (pets + crew + items)
+#     python tools/gen_sheets.py                 # writes sprites-v2/ (pets + crew + bed + items)
 #     python tools/gen_sheets.py --only-crew     # just the cleaning-crew sheet
-#     python tools/gen_sheets.py --no-crew       # just the pets
+#     python tools/gen_sheets.py --no-crew       # just the pets, crew & bed
 #     python tools/gen_sheets.py --only-xp       # just the XP-coin FX sheet
 #     python tools/gen_sheets.py --no-xp         # skip the XP-coin FX sheet
 #     python tools/gen_sheets.py --only-items    # just the shop-item icons
+#     python tools/gen_sheets.py --only-bed      # just the bed sheet
 #     python tools/gen_sheets.py --preview DIR   # contact sheets for eyeballing
 # ===================================================================
 
@@ -59,7 +69,7 @@ SS = 4        # supersampling factor; drawing happens at 512px per cell
 CELL = 128    # native cell size in the final sheet
 GRID_COLS = 4
 
-ROW_ORDER = ["dead", "eat", "happy", "idle", "play", "sleep"]
+ROW_ORDER = ["dead", "eat", "happy", "idle", "walk", "play", "sleep"]
 ROW_MAP = {name: i for i, name in enumerate(ROW_ORDER)}
 
 # Animation frames per state (column index -> pose dict). Mirrored by js/sheet.js.
@@ -73,6 +83,8 @@ POSES = {
     "idle":  [{},                              # neutral (frozen frame under reduced motion)
               {"eyes": "blink"},
               {"bodyY": 3, "squash": 1.06}],   # tiny bounce squash
+    "walk":  [{"bodyY": 2, "squash": 1.08},        # grounded hop — feet planted, body squashed
+              {"bodyY": -7}],                       # airborne stride (shadow shrinks automatically)
     "play":  [{"bodyY": 4, "squash": 1.07},                # crouch
               {"bodyY": -11, "mouth": "openO", "streak": True},   # leap
               {"bodyY": -16, "mouth": "openO", "streak": True},   # apex
@@ -586,6 +598,121 @@ def make_xp_sheet():
     return sheet
 
 
+# ===================== comfy bed (sleep choreography) =====================
+# The bed that pops in beside the pet when Sleep is pressed — js/bed-anim.js
+# walks the pet onto it. Same soft flat-shaded look as everything else, drawn
+# into a single 4-column "rest" row: each cell breathes gently with z-bubbles
+# drifting up off the foot (right) end of the mattress.
+
+BED_ROWS = ["rest"]            # keep in sync with BED_SHEET.rows in js/bed-anim.js
+BED_ROW_MAP = {name: i for i, name in enumerate(BED_ROWS)}
+BED_FRAME_COUNT = 4            # cells per row — one z-bubble cluster each
+
+# Placement contract with js/bed-anim.js — every number here must match its
+# constants. The scene previews below are rendered with these exact offsets so
+# you can see what the in-game show will look like before pressing Sleep.
+BED_PLACEMENT = dict(
+    bedFramePx=120,       # display size of one bed-sheet cell (BED_SHEET.framePx)
+    petDisplayPx=100,     # WALK.spriteSize — the roaming sprite's screen size
+    sleepSpot=(92, 84),   # logical spot on this cell where the pet's anchor lands:
+                          # x = right of the pillow on bare mattress, y = mid-slab so the
+                          # belly sinks in rather than the feet hovering above it.
+                          # Must match BED_SLEEP_SPOT in js/bed-anim.js.
+    anchorY=96,           # native y in the PET cell that gets placed on sleepSpot's surface
+                          # (must match PET_ANCHOR_Y in js/bed-anim.js); x is always cell-centre 64
+)
+
+BED_COLORS = dict(
+    mattress=(172, 204, 232),        # same blue as the shop icon's comfy bed
+    seam=darken((172, 204, 232), .12),
+    topSheen=lighten((172, 204, 232), .30),
+    pillowRim=(238, 165, 176),       # pink trim, same as the shop icon
+    pillowFace=(250, 247, 242),
+    wood=(172, 120, 78),             # stubby legs
+    woodLight=lighten((172, 120, 78), .22),
+    z=(176, 208, 240),               # sleep-bubble blue
+)
+
+
+def draw_bed(pen, frame):
+    c = BED_COLORS
+
+    # Grounding shadow — the bed stands on the LCD floor like everything else
+    pen.ell(64, 121, 58, 6, (58, 70, 95, 68))
+
+    # Two stubby wooden legs under the mattress
+    for lx in (22, 90):
+        pen.rrect(lx, 94, lx + 14, 117, 4, c["wood"])
+        pen.rrect(lx + 3.5, 98, lx + 10.5, 113, 2, c["woodLight"])
+
+    # Mattress slab: soft blue top, darker lower seam, sheen band along the top edge
+    pen.rrect(8, 68, 120, 98, 11, c["mattress"])
+    pen.rrect(8, 87, 120, 94, 6, c["seam"])
+    pen.rrect(13, 70, 115, 76, 4, c["topSheen"])
+
+    # Pillow propped at the head (left) end — pink rim with a fluffy white middle
+    pen.rrect(20, 52, 66, 80, 13, c["pillowRim"])
+    pen.rrect(23.5, 55.5, 62.5, 76.5, 10, c["pillowFace"])
+
+    # Z-bubbles drift up the foot (right) end; a different cluster per frame.
+    # Placed clear of the sleeping pet, whose head rides this spot's surface.
+    if frame == 0:
+        pen.z_letter(115, 34, 2.6, c["z"])
+    elif frame == 1:
+        pen.z_letter(119, 28, 3.6, lighten(c["z"], .05))
+        pen.ell(111, 42, 1.3, 1.3, darken(c["z"], .12))   # little bubble trailing behind
+    elif frame == 2:
+        pen.z_letter(116, 21, 4.4, lighten(c["z"], .08))
+        pen.z_letter(122, 35, 2.2, darken(c["z"], .10))
+    else:
+        pen.z_letter(118, 14, 3.6, lighten(c["z"], .06))
+        pen.ell(124, 27, 1.5, 1.5, c["z"])
+
+
+def render_bed_cell(frame):
+    img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
+    pen = Pen(img)
+    draw_bed(pen, frame)
+    return img.resize((CELL, CELL), Image.BOX)
+
+
+def make_bed_sheet():
+    sheet = Image.new("RGBA", (GRID_COLS * CELL, len(BED_ROWS) * CELL), (0, 0, 0, 0))
+    row = BED_ROW_MAP[BED_ROWS[0]]
+    for col in range(GRID_COLS):
+        cell = render_bed_cell(col % BED_FRAME_COUNT).resize((CELL, CELL), Image.BOX)
+        sheet.paste(cell, (col * CELL, row * CELL), cell)
+    return sheet
+
+
+def make_bed_scene_preview(pet, path):
+    """Composite check image: a pet from this roster sleeping on the bed at
+    exactly the offsets js/bed-anim.js will use. Rendered with BED_PLACEMENT so
+    what you see here is where the in-game show will land — nudge sleepSpot /
+    anchorY until it sits right, then mirror in JS."""
+    # Pet landing spot — mirrors petSpotOnBed() in js/bed-anim.js exactly:
+    # the pet's native anchor (cell-centre x, PET_ANCHOR_Y down) lands on sleepSpot
+    p = BED_PLACEMENT  # noqa: keep referenced here as the single source of truth
+    bed_k = p["bedFramePx"] / CELL      # bed-sheet cell -> screen scale
+    pet_k = p["petDisplayPx"] / CELL    # pet-sheet cell -> screen scale
+
+    img = Image.new("RGBA", (340, 250), (192, 201, 164, 255))   # LCD-green backdrop
+
+    # Park the bed mid-frame (the JS clamps this against the real screen bounds)
+    bedx, bedy = 70.0, 46.0
+    bed_disp = render_bed_cell(0).resize((p["bedFramePx"], p["bedFramePx"]), Image.BOX)
+    img.paste(bed_disp, (int(round(bedx)), int(round(bedy))), bed_disp)
+
+    pet_x = bedx + p["sleepSpot"][0] * bed_k - 64 * pet_k
+    pet_y = bedy + p["sleepSpot"][1] * bed_k - p["anchorY"] * pet_k
+
+    sleep_img = render_cell(pet, "sleep", {"eyes": "closed"}).resize((CELL, CELL), Image.BOX)
+    pet_disp = sleep_img.resize((p["petDisplayPx"], p["petDisplayPx"]), Image.LANCZOS)
+    img.paste(pet_disp, (int(round(pet_x)), int(round(pet_y))), pet_disp)
+
+    img.save(path)
+
+
 # ===================== shop-item icons =====================
 # One icon per entry of SHOP_ITEMS in js/shop.js — drawn into a single
 # 4 x 2 grid and read row-major by the store rows. Same draw primitives and
@@ -841,13 +968,15 @@ def main():
     ap.add_argument("--no-xp", action="store_true", help="skip the XP-coin FX sheet")
     ap.add_argument("--only-items", action="store_true", help="skip everything else, draw just the shop-item icons")
     ap.add_argument("--no-items", action="store_true", help="skip the shop-item icons sheet")
+    ap.add_argument("--only-bed", action="store_true", help="skip everything else, draw just the bed sheet")
+    ap.add_argument("--no-bed", action="store_true", help="skip the bed sheet")
     args = ap.parse_args()
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_dir = args.out or os.path.join(root, "sprites-v2")
     os.makedirs(out_dir, exist_ok=True)
 
-    if not args.only_crew and not args.only_items and not args.only_xp:
+    if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed:
         for pet in ROSTER:
             sheet = make_sheet(pet)
             path = os.path.join(out_dir, f"{pet['id']}.png")
@@ -855,21 +984,27 @@ def main():
             frames = {s: len(POSES.get(s, [{}])) for s in ROW_ORDER}
             print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if not args.no_crew and not args.only_items and not args.only_xp:
+    if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed:
         sheet = make_crew_sheet()
         path = os.path.join(out_dir, "cleanCrew.png")
         sheet.save(path)
         frames = {s: len(CREW_POSES.get(s, [{}])) for s in CREW_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items):
+    if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed):
         sheet = make_xp_sheet()
         path = os.path.join(out_dir, "xpFx.png")
         sheet.save(path)
         frames = {s: len(XP_POSES.get(s, [{}])) for s in XP_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if not args.no_items and not args.only_xp:
+    if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp):
+        sheet = make_bed_sheet()
+        path = os.path.join(out_dir, "bed.png")
+        sheet.save(path)
+        print(f"{path}: {sheet.width}x{sheet.height}  rest row cells={BED_FRAME_COUNT}")
+
+    if not args.no_items and not args.only_xp and not args.only_bed:
         sheet = make_item_sheet()
         path = os.path.join(out_dir, "shopItems.png")
         sheet.save(path)
@@ -899,7 +1034,7 @@ def main():
                 y += strip.height
             return contact
 
-        if not args.only_crew and not args.only_items and not args.only_xp:
+        if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed:
             for pet in ROSTER:
                 rows = [(state, [render_cell(pet, state, p).resize((CELL, CELL), Image.BOX)
                                   for p in POSES.get(state, [{}])])
@@ -908,7 +1043,7 @@ def main():
                 contact_strip(rows).save(pvp)
                 print(f"preview: {pvp}")
 
-        if not args.no_crew and not args.only_items and not args.only_xp:
+        if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed:
             rows = [(state, [render_crew_cell(p).resize((CELL, CELL), Image.BOX)
                              for p in CREW_POSES.get(state, [{}])])
                     for state in CREW_ROWS]
@@ -916,14 +1051,21 @@ def main():
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items):
+        if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed):
             rows = [("xp pop", [render_xp_cell(p).resize((CELL, CELL), Image.BOX)
                                 for p in XP_POSES["pop"][:GRID_COLS]])]
             pvp = os.path.join(args.preview, "preview_xpFx.png")
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if not args.no_items and not args.only_xp:
+        if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp):
+            # One composite per pet: the exact landing spot js/bed-anim.js computes
+            for pet in ROSTER:
+                pvp = os.path.join(args.preview, f"preview_scene_{pet['id']}.png")
+                make_bed_scene_preview(pet, pvp)
+                print(f"preview: {pvp}")
+
+        if not args.no_items and not args.only_xp and not args.only_bed:
             # One labelled strip per shelf row — icons left-to-right in ITEM_ORDER
             rows = [("shelf row %d" % (row + 1),
                      [render_item_cell(item).resize((CELL, CELL), Image.BOX)

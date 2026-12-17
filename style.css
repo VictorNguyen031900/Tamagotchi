@@ -89,6 +89,10 @@ body {
     flex: 1;
     width: 100%;
     position: relative; /* coordinate space the roaming sprite moves in */
+
+    /* Its own stacking context so js/bed-anim.js can park the bed underneath the
+       roaming sprite (z-index:-1 inside) without sinking it behind the device shell */
+    isolation: isolate;
 }
 
 /* The pet's position is driven by js/wandering.js, which strolls it around the screen */
@@ -264,6 +268,45 @@ body {
     background-repeat: no-repeat;
 }
 
+/* ---------------- Bed & sleep choreography (sprite-based) ---------------
+   Built by js/bed-anim.js when Sleep is pressed. The bed art comes from
+   sprites-v2/bed.png and lands on .bed-sprite inside this overlay box, which
+   is placed with left/top like a mess. z-index:-1 — kept below the roaming
+   sprite by .pet's isolation, so the pet ends up lying ON the mattress rather
+   than hiding behind it. */
+
+.bed-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 120px;   /* = BED_SHEET.framePx in js/bed-anim.js */
+    height: 120px;
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* Bounce-in when the bed appears (class toggled by js/bed-anim.js) */
+@keyframes bedPopIn {
+    0%   { transform: translateY(18px) scale(0.25); opacity: 0; }
+    60%  { transform: translateY(-7px) scale(1.09); opacity: 1; }
+    100% { transform: translateY(0) scale(1); }
+}
+
+/* The image div js/bed-anim.js shows while the show runs (see BED_SHEET there).
+   Frames live on one PNG, so only background-position changes as it breathes. */
+.bed-overlay .bed-sprite {
+    position: absolute;
+    inset: 0;
+    width: 120px;
+    height: 120px;
+    background-repeat: no-repeat;
+}
+
+.bed-overlay.entering .bed-sprite {
+    transform-origin: 50% 88%;   /* bounces up off the mattress, not into it */
+    animation: bedPopIn 0.3s ease-out;
+}
+
 /* ---------------- Sparkles (end of a scrub stroke) ---------------- */
 
 /* Pixel plus-shaped sparkle, launched upward and faded by the CSS variables
@@ -321,6 +364,7 @@ body {
     .crew-hop.walking,
     .consumed-item,
     .xp-fx,
+    .bed-overlay.entering .bed-sprite,
     .sparkle {
         animation: none;
     }
@@ -1113,6 +1157,18 @@ body {
 .dev-key.dev-wide {
     display: block;
     width: 100%;
+}
+
+/* Immortal key in its ON state — same teal as the DEV title, so "tool" reads
+   clearly apart from the OFF grey (js/dev.js toggles this class) */
+.dev-key.dev-on {
+    background: linear-gradient(#8ce0c9, #5fb8ac);
+    box-shadow: 0 2px 0 #4a9689,
+                inset 0 1px 2px rgba(255, 255, 255, 0.3);
+}
+
+.dev-key.dev-on:hover {
+    background: linear-gradient(#9ae7d2, #6ec7ba);
 }
 
 /* Row of little chips for quick actions (+gold, stock-all, empty bag) */

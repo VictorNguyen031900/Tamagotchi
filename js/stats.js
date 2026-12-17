@@ -31,12 +31,15 @@ function updateStats() {
     // Update UI
     updateUI();
 
-    // Check if pet is still alive
-    if (gameState.hunger <= 0 || gameState.health <= 0) {
+    // Check if pet is still alive — Immortal mode (DEV menu, js/dev.js) holds
+    // this back so you can experiment without losing your test pal; turn it
+    // off to watch death actually fire. Decay above still runs either way.
+    if (!immortalMode && (gameState.hunger <= 0 || gameState.health <= 0)) {
         gameState.isAlive = false;
         SFX.gameOver(); // slow minor descent as the screen fades to dead-pet
         showStatusMessage("Your pet has passed away... :(", { persist: true });
         cancelCleaningAnimation(); // the mop stops sweeping as life leaves the LCD
+        cancelBedSequence();       // a bed mid-show would only outlive its sleeper
         clearAllPoops(); // even messes go unclean in the afterlife
         // Update sprite to dead state
         updatePetSprite();

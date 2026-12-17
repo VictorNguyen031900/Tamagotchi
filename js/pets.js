@@ -70,6 +70,7 @@ function selectPet(id) {
     cancelCleaningAnimation(); // a mid-show mop would only clean the wrong pet's messes
     cancelConsumeAnimation();  // …or an item still mid-chomp for the old pet
     cancelXpPopups();          // …or an XP chip still floating up for the old pet
+    cancelBedSequence();       // …or a bed the old pet was tucked into
     // Recreate any messes this pet left on screen before you last saw it
     syncPoopElements();
     // Save game state, then update the UI (bars, values and sprite)

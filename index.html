@@ -122,6 +122,16 @@
                 <button id="devApplyVitals" type="button" class="dev-key dev-wide">Apply Vitals</button>
             </section>
 
+            <!-- Testing aid: while ON, stats still decay but nothing dies (js/dev.js → js/stats.js) -->
+            <section class="dev-section">
+                <h3>Testing</h3>
+                <div class="dev-row">
+                    <label for="devToggleImmortal">Immortal Mode</label>
+                    <button id="devToggleImmortal" type="button" class="dev-key">OFF</button>
+                </div>
+                <p class="dev-note">Keeps this pet alive while you experiment — off again turns death back on. Resets when the page reloads.</p>
+            </section>
+
             <!-- Level & XP set directly — handy for testing decay scaling -->
             <section class="dev-section">
                 <h3>Progress</h3>
@@ -238,6 +248,7 @@
     <script src="js/poop.js"></script>      <!-- messes & health drain -->
     <script src="js/clean-anim.js"></script><!-- mop-and-bucket clean-up choreography -->
     <script src="js/xp-anim.js"></script>   <!-- coin-flip sprite FX + "+N" chip over the LCD -->
+    <script src="js/bed-anim.js"></script><!-- bed pop-in & sleep choreography (see its header) -->
     <script src="js/pets.js"></script>      <!-- catalogue, modal picker & per-pet stats -->
     <script src="js/leveling.js"></script>  <!-- XP, level-ups, decay scaling -->
     <script src="js/storage.js"></script>   <!-- localStorage save/load -->

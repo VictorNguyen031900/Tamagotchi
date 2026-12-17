@@ -2,10 +2,10 @@
     sheet.js — renders the animated sprite sheets from sprites-v2/
     into the .pet-sprite element.
 
-    Each pet has one PNG (512 x 768): a 4-column x 6-row grid of 128px
+    Each pet has one PNG (512 x 896): a 4-column x 7-row grid of 128px
     cells, drawn at 4x supersampling for smooth anti-aliased art.
 
-    Rows top-to-bottom: dead, eat, happy, idle, play, sleep — keep in
+    Rows top-to-bottom: dead, eat, happy, idle, walk, play, sleep — keep in
     sync with tools/gen_sheets.py (POSES / ROW_ORDER). Columns are the
     animation frames per state; unused cells stay transparent.
 
@@ -17,14 +17,14 @@
 const SHEET_DIR = './sprites-v2';   // set to '' to go back to plain per-state PNGs
 const FRAME_PX = 100;               // on-screen size of one animation frame
 const GRID_COLS = 4;                // must match the sheet grid width
-const ROW_ORDER = ['dead', 'eat', 'happy', 'idle', 'play', 'sleep'];
+const ROW_ORDER = ['dead', 'eat', 'happy', 'idle', 'walk', 'play', 'sleep'];
 
 // Frames per state — mirrors tools/gen_sheets.py POSES
-const ANIM = { dead: 1, eat: 3, happy: 2, idle: 3, play: 4, sleep: 2 };
+const ANIM = { dead: 1, eat: 3, happy: 2, idle: 3, walk: 2, play: 4, sleep: 2 };
 
 const FRAME_MS = 140;   // animation tick speed
 // Frame that reads best as a still (used when animations are paused)
-const STATIC_FRAME = { dead: 0, eat: 0, happy: 0, idle: 0, play: 1, sleep: 0 };
+const STATIC_FRAME = { dead: 0, eat: 0, happy: 0, idle: 0, walk: 0, play: 1, sleep: 0 };
 
 let sheetFrame = 0;      // current frame column for the active state
 let lastState = null;    // remembered action so we can reset on switch

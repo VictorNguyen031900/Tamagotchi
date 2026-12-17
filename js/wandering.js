@@ -71,9 +71,9 @@ function scheduleRetarget() {
     retargetTimeout = setTimeout(pickNewTarget, delay);
 }
 
-// Runs every tick: take one chunky grid step unless sleeping or dead
+// Runs every tick: take one chunky grid step unless sleeping, dead or mid-bed-show
 function wanderStep() {
-    if (!gameState.isAlive || gameState.currentAction === 'sleep') return;
+    if (!gameState.isAlive || gameState.currentAction === 'sleep' || isBedActive()) return;
 
     const dx = petTarget.x - petPos.x;
     const dy = petTarget.y - petPos.y;
