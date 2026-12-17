@@ -82,8 +82,13 @@ let bedTimers = [];      // pending step timers — cancelBedSequence() clears t
 let bedFrameChain = null;// frame-chain timer for the bed's breathing row
 let bedFrame = 0;        // current column of the "rest" row
 
-// Schedule a choreography step after ms; tracked so cancel() always catches it
-function later(fn, ms) {
+// Schedule a choreography step after ms; tracked so cancelBedSequence() always
+// catches it. Named laterBed, not the generic `later` that js/clean-anim.js
+// declares too — both are classic scripts sharing one global scope, and with
+// duplicate declarations the last-loaded copy wins. Every mop timer once landed
+// in bedTimers instead of cleanTimers, so a Sleep-key press mid-clean-up then
+// cleared all of them and froze the show in place.
+function laterBed(fn, ms) {
     const id = setTimeout(() => {
         bedTimers = bedTimers.filter(t => t !== id);
         fn();
@@ -147,7 +152,7 @@ function startBedSequence() {
 
     BED_ACTIVE = true;
     gameState.currentAction = 'idle';       // pet watches the bed land…
-    later(() => {
+    laterBed(() => {
         if (!bedEl || !sleepRun) return;
         gameState.currentAction = 'walk';   // …then hops over (sheet row animates it)
         walkPetToBed(settleOnBed);
@@ -232,7 +237,7 @@ function walkPetToBed(onArrive) {
         petSprite.style.transition = `transform ${legMs}ms linear`;
     }
     renderPetTransform();
-    later(onArrive, dist < WALK.gridPx * 3 ? 0 : 20);   // arrive flag trails the glide by a hair
+    laterBed(onArrive, dist < WALK.gridPx * 3 ? 0 : 20);   // arrive flag trails the glide by a hair
 }
 
 // Landing: commit without a glide, hand over to the sleep row and poof some fluff
@@ -271,12 +276,12 @@ function wakeFromBed() {
     // The bed drifts away as the pet hops off — fade it in parallel with the stroll
     bedEl.style.transition = `opacity ${BED.bedFadeMs}ms ease-out`;
     bedEl.style.opacity = '0';
-    later(() => { if (bedEl) bedEl.remove(); }, BED.bedFadeMs + 40);
+    laterBed(() => { if (bedEl) bedEl.remove(); }, BED.bedFadeMs + 40);
 
     petPos = dest;
     petSprite.style.transition = `transform ${BED.wakeHopMs}ms linear`;
     renderPetTransform();
-    later(completeWake, BED.wakeHopMs + 20);
+    laterBed(completeWake, BED.wakeHopMs + 20);
 }
 
 function completeWake() {
