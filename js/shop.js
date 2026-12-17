@@ -96,6 +96,121 @@ function hideInventory() {
     bagModal.style.display = 'none';
 }
 
+/* ================= Shop item icons ================= */
+
+// A 4 x 2 grid of sprite cells, one per catalogue entry — drawn by
+// tools/gen_sheets.py (its ITEM_ORDER must match SHOP_ITEMS above). The store
+// shelf and the bag both show an icon at the start of each row.
+const ITEM_SHEET = {
+    file: './sprites-v2/shopItems.png',
+    cols: 4,        // grid columns of the sheet (matches the generator)
+    rows: 2,        // 8 catalogue entries -> 4 x 2
+    iconPx: 36      // on-screen cell size (sheet cells are native 128px)
+};
+
+// Preload once at page load so the icons are ready by the time any store opens.
+// If the PNG is missing, rows render without icons — they still read fine as text.
+let itemSheetOk = false;
+const itemSheetImg = new Image();
+itemSheetImg.onload = () => {
+    itemSheetOk = true;
+    if (shopModal.style.display === 'flex') renderShopLists();      // store was open mid-load
+    else if (bagModal.style.display === 'flex') renderInventory();  // bag modal too
+};
+itemSheetImg.onerror = () => {
+    console.warn('shop.js: sprites-v2/shopItems.png is missing — shop rows will render without icons');
+};
+itemSheetImg.src = ITEM_SHEET.file;
+
+// Inline styles that park one catalogue entry on its sheet cell (row-major),
+// scaled to sizePx on screen (defaults to the row-icon size)
+function itemIconStyle(item, sizePx) {
+    const px = sizePx || ITEM_SHEET.iconPx;
+    const idx = SHOP_ITEMS.indexOf(item);
+    const col = idx % ITEM_SHEET.cols;
+    const row = Math.floor(idx / ITEM_SHEET.cols);
+    return {
+        backgroundImage: `url('${ITEM_SHEET.file}')`,
+        backgroundSize: `${ITEM_SHEET.cols * px}px ${ITEM_SHEET.rows * px}px`,
+        backgroundPosition: `-${col * px}px -${row * px}px`
+    };
+}
+
+/* ================= Consumed-item animation ================= */
+
+// When USE is pressed the bag closes and the item itself pops up over the pet,
+// wobbling through a couple of bites before shrinking away under a spray of
+// crumbs + sparkles (spawnSparkles comes from js/clean-anim.js). Timing here
+// must stay in sync with .consumed-item / @keyframes itemBite in style.css.
+const CONSUME = {
+    sizePx: 30,      // on-screen size of the sprite while it's being eaten
+    popInMs: 240,    // bounce-in before the first bite lands
+    biteMs: 850      // shrink-and-vanish duration of the chomp
+};
+
+let consumeEl = null;       // live sprite overlay for a show currently running (null when idle)
+let consumeTimers = [];     // pending steps — cancelConsumeAnimation() clears them all
+
+// Close whichever bag view the USE button lives in, so the chomp plays over the LCD
+function closeBagViews() {
+    if (bagModal.style.display === 'flex') hideInventory();
+    else if (shopModal.style.display === 'flex') hideShop(); // store opened on its Bag pane
+}
+
+// Schedule a step of the current show; tracked so cancel() always catches it
+function laterConsume(fn, ms) {
+    const id = setTimeout(() => {
+        consumeTimers = consumeTimers.filter(t => t !== id);
+        fn();
+    }, ms);
+    consumeTimers.push(id);
+}
+
+// Stop everything mid-show (restart, pet switch...). Idempotent.
+function cancelConsumeAnimation() {
+    for (const t of consumeTimers) clearTimeout(t);
+    consumeTimers = [];
+    if (consumeEl) consumeEl.remove();
+    consumeEl = null;
+}
+
+// Pop an item sprite in over the pet and show it being devoured bite-by-bite.
+function consumeItemShow(item) {
+    cancelConsumeAnimation();   // any earlier chomp is already done
+
+    // Reduced motion: the boost lands silently, no show (same deal as the mop)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const el = document.createElement('div');
+    el.className = 'consumed-item';
+    el.setAttribute('aria-hidden', 'true');
+    Object.assign(el.style, itemIconStyle(item, CONSUME.sizePx));
+
+    // Float it over the pet's upper body — near its face, clamped to stay on the LCD.
+    // (petPos comes from js/wandering.js: sprite top-left in .pet coordinates.)
+    const b = screenBounds();
+    el.style.left = Math.min(Math.max(petPos.x + 50 - CONSUME.sizePx / 2, 4),
+                             b.maxX - CONSUME.sizePx) + 'px';
+    el.style.top = Math.min(Math.max(petPos.y + 36, 4),
+                            b.maxY - CONSUME.sizePx) + 'px';
+
+    poopLayer.appendChild(el);
+    consumeEl = el;
+
+    const cx = parseFloat(el.style.left) + CONSUME.sizePx / 2;
+    const cy = parseFloat(el.style.top) + CONSUME.sizePx / 2;
+
+    laterConsume(() => {                          // chomp begins — wobble, shrink, vanish
+        if (consumeEl) consumeEl.classList.add('biting');
+        spawnSparkles(cx, cy);                    // crumbs burst out of the first bite
+    }, CONSUME.popInMs);
+    laterConsume(() => spawnSparkles(cx, cy + 4), // second shower midway through the bites
+                   CONSUME.popInMs + Math.round(CONSUME.biteMs * 0.55));
+    laterConsume(() => {                          // last bite done — clean up the overlay
+        if (consumeEl) { consumeEl.remove(); consumeEl = null; }
+    }, CONSUME.popInMs + CONSUME.biteMs + 60);
+}
+
 /* ================= Building & refreshing views ================= */
 
 // Rebuild the BAG key's standalone modal from scratch — same entries as the store's Bag tab
@@ -125,7 +240,16 @@ function buildItemRow(item, tab) {
     const row = document.createElement('div');
     row.className = 'shop-item';
 
-    // Left side: name (with stock count in the bag) plus what the item actually does
+    // Left side: the item's sprite icon (skipped entirely if the sheet never loaded)
+    if (itemSheetOk) {
+        const icon = document.createElement('div');
+        icon.className = 'shop-item-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        Object.assign(icon.style, itemIconStyle(item));
+        row.appendChild(icon);
+    }
+
+    // Next: name (with stock count in the bag) plus what the item actually does
     const info = document.createElement('div');
     info.className = 'shop-item-info';
 
@@ -278,6 +402,9 @@ function useItem(id) {
 
     SFX.feed(); // munch — every consumable here is food or medicine
     showStatusMessage(`Used ${item.name}!`);
+
+    closeBagViews();      // bag closes so the chomp shows over the LCD
+    consumeItemShow(item);
 
     saveGameState();
     refreshBagViews();

@@ -68,6 +68,7 @@ function selectPet(id) {
     // Bring in the new pet's own stats
     loadPetStats(id);
     cancelCleaningAnimation(); // a mid-show mop would only clean the wrong pet's messes
+    cancelConsumeAnimation();  // …or an item still mid-chomp for the old pet
     // Recreate any messes this pet left on screen before you last saw it
     syncPoopElements();
     // Save game state, then update the UI (bars, values and sprite)

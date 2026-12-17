@@ -24,10 +24,18 @@
 #
 # Keep CREW_ROWS / CREW_POSES in sync with CREW_SHEET in js/clean-anim.js.
 #
+# Plus a sheet of shop-item icons used by the item shop & bag in js/shop.js:
+#
+#     sprites-v2/shopItems.png  — 512 x 256 px (4 columns x 2 rows)
+#
+# One icon per catalogue entry, read row-major from ITEM_ORDER below; keep it
+# in sync with SHOP_ITEMS in js/shop.js.
+#
 # Usage:
-#     python tools/gen_sheets.py                 # writes sprites-v2/ (pets + crew)
+#     python tools/gen_sheets.py                 # writes sprites-v2/ (pets + crew + items)
 #     python tools/gen_sheets.py --only-crew     # just the cleaning-crew sheet
 #     python tools/gen_sheets.py --no-crew       # just the pets
+#     python tools/gen_sheets.py --only-items    # just the shop-item icons
 #     python tools/gen_sheets.py --preview DIR   # contact sheets for eyeballing
 # ===================================================================
 
@@ -478,6 +486,194 @@ def make_crew_sheet():
     return sheet
 
 
+# ===================== shop-item icons =====================
+# One icon per entry of SHOP_ITEMS in js/shop.js — drawn into a single
+# 4 x 2 grid and read row-major by the store rows. Same draw primitives and
+# soft flat-shaded look as the pets, just smaller subjects on a shared shelf.
+
+ITEM_ORDER = [
+    "berrySnack", "happyCandy", "energyDrink", "deluxeMeal",   # row 0 of the sheet
+    "medicineKit", "toyBall", "comfyBed", "organicFoodJar",    # row 1 of the sheet
+]
+
+ITEM_COLORS = dict(
+    red=(214, 44, 62), redShine=lighten((214, 44, 62), .6),
+    leaf=(106, 173, 82),
+    pink=(238, 165, 176), cream=(250, 247, 238),
+    wood=(172, 120, 78), knob=lighten((172, 120, 78), .25),
+    silver=(190, 198, 208), silverDark=(163, 172, 183),
+    bolt=(226, 183, 44), boltShine=lighten((226, 183, 44), .35),
+    plate=(250, 247, 242), plateRim=(214, 219, 227), dome=(197, 203, 212),
+    domeShine=lighten((197, 203, 212), .25), knobDome=(176, 182, 192),
+    kitBox=(240, 243, 247), kitHandle=(224, 228, 234), cross=(212, 64, 64),
+    ball=(233, 108, 92), ballLight=lighten((233, 108, 92), .35),
+    mattress=(172, 204, 232), pillowRim=(238, 165, 176), zBlue=(176, 208, 240),
+    jarGlass=(196, 214, 228), jarCap=(148, 156, 170), jarCapBand=(120, 128, 142),
+    stew=(88, 150, 72), stewDark=darken((88, 150, 72), .2), carrot=(236, 148, 60),
+    spark=(255, 219, 92)   # gold star sparkles, same colour as the happy poses
+)
+
+
+def item_poly(pen, pts, col):
+    """Pen has no generic polygon helper, so item icons get their own."""
+    pen.d.polygon([(pen._s(x), pen._s(y + pen.yoff)) for x, y in pts], fill=col)
+
+
+def draw_item_shadow(pen):
+    """Shared grounding shadow — identical footprint under every icon."""
+    pen.ell(64, 108, 30, 5, (58, 70, 95, 72))
+
+
+def draw_star_sparkles(pen, spots):
+    """The gold star sparkles used all over this file's happy poses."""
+    for sx, sy, sr in spots:
+        pen.star(sx, sy, sr, ITEM_COLORS["spark"])
+        pen.ell(sx, sy, max(.5, sr * .32), max(.5, sr * .32), (255, 255, 255, 240))
+
+
+def draw_berries_snack(pen):
+    """Berry Snack: a little cluster of glossy berries with green leaves."""
+    c = ITEM_COLORS
+    for bx, by, r in ((40, 62, 9), (93, 88, 10), (62, 76, 16)):
+        pen.ell(bx, by, r, r, c["red"])
+        pen.ell(bx - r * .35, by - r * .4, max(1.2, r * .2), max(1.2, r * .2), c["redShine"])
+
+    # Leafy sprigs on the top berries — little two-lobe triangles
+    for lx, ly, s in ((40, 52, 1.0), (93, 78, 0.8)):
+        item_poly(pen, [(lx - 6 * s, ly + 4 * s), (lx + 5 * s, ly - 6 * s),
+                        (lx + 2 * s, ly + 1 * s)], c["leaf"])
+    # Bigger two-leaf sprig above the centre berry
+    item_poly(pen, [(60, 60), (70, 50), (65, 63)], c["leaf"])
+    item_poly(pen, [(64, 62), (76, 55), (70, 70)], darken(c["leaf"], .1))
+
+
+def draw_candy(pen):
+    """Happiness Candy: a swirl lollipop — alternating pink & cream pinwheels."""
+    c = ITEM_COLORS
+    cx, cy, r = 58, 56, 26
+    pen.rrect(cx - 2.4, cy + r - 2, cx + 2.4, cy + r + 24, 1.6, c["wood"])   # stick
+
+    for k in range(8):                       # pinwheel wedges, alternating colours
+        pen.pieslice((cx - r, cy - r, cx + r, cy + r), k * 45 - 90, (k + 1) * 45 - 90,
+                     c["pink"] if k % 2 == 0 else c["cream"])
+    pen.ell(cx, cy, 3.2, 3.2, lighten(c["pink"], .3))   # soft centre where the swirls meet
+
+    draw_star_sparkles(pen, ((96, 34, 3.2), (22, 40, 2.2)))
+
+
+def draw_energy_can(pen):
+    """Energy Drink: a slim silver can with a gold lightning bolt."""
+    c = ITEM_COLORS
+    pen.rrect(50, 34, 76, 98, 7, c["silver"])                    # body
+    pen.ell(63, 35, 13, 3.4, c["silverDark"])                     # brushed rim on top
+    pen.rrect(52.5, 46, 55.5, 88, 2, lighten(c["silver"], .22))  # vertical shine stripe
+
+    # Gold bolt in three thick strokes — classic zig-zag, reads even at icon size
+    pen.line(68, 46, 56, 66, c["bolt"], w=3.6)
+    pen.line(56, 66, 70, 61, c["bolt"], w=3.6)
+    pen.line(70, 61, 52, 90, c["bolt"], w=3.6)
+    pen.line(68.5, 44.5, 60, 55, lighten(c["bolt"], .35), w=1.2)  # tiny edge glint
+
+
+def draw_deluxe_meal(pen):
+    """Deluxe Meal: a silver cloche lifted off a white plate, sparkled over."""
+    c = ITEM_COLORS
+    pen.ell(64, 100, 32, 4, c["plateRim"])            # plate base shadow ring
+    pen.ell(64, 97, 30, 5.5, c["plate"])              # white plate top
+
+    pen.rrect(50, 80, 78, 92, 3, darken(c["dome"], .1))          # skirt between dome & plate
+    pen.pieslice((38, 50, 90, 74), 180, 360, c["dome"])           # dome cap (upper half)
+    pen.ell(64, 74, 26, 6, darken(c["dome"], .06))                # closes the flat base edge
+    pen.arc((44, 58, 84, 78), 140, 250, c["domeShine"], w=2)      # curved shine on the dome
+    pen.ell(64, 53, 4.5, 3.5, c["knobDome"])                      # little handle knob up top
+
+    draw_star_sparkles(pen, ((98, 38, 3.0), (34, 28, 2.4)))
+
+
+def draw_medicine_kit(pen):
+    """Medicine Kit: a white first-aid box with a big red cross."""
+    c = ITEM_COLORS
+    pen.rrect(56, 42, 72, 52, 5, c["kitHandle"])       # carry handle (body overlaps its base)
+    pen.rrect(38, 50, 90, 90, 8, c["kitBox"])          # box body
+    pen.line(38, 62, 90, 62, darken(c["kitBox"], .1), w=1)   # lid seam across the box
+
+    pen.rrect(59, 68, 69, 84, 2, c["cross"])           # vertical arm of the cross
+    pen.rrect(49, 73, 79, 77, 2, c["cross"])           # horizontal arm
+
+
+def draw_toy_ball(pen):
+    """Toy Ball: a glossy bounce ball with a crescent shade and two sparkles."""
+    c = ITEM_COLORS
+    pen.ell(64, 70, 27, 25, c["ball"])
+    pen.ell(57, 71, 23, 22, darken(c["ball"], .18))     # offset darker half -> curved seam feel
+    pen.arc((37, 45, 91, 95), 80, 200, lighten(c["ball"], .35), w=1.6)     # pale rim-light along the shaded lower-left lobe
+    pen.ell(52, 57, 6, 4.4, c["ballLight"])             # specular highlight top-left
+
+    draw_star_sparkles(pen, ((98, 40, 3.0), (30, 30, 2.2)))
+
+
+def draw_comfy_bed(pen):
+    """Comfy Bed: a light-blue mattress with a pink-edged pillow and drifting z's."""
+    c = ITEM_COLORS
+    pen.rrect(28, 64, 100, 90, 7, c["mattress"])          # mattress slab
+    pen.rrect(32, 82, 96, 88, 4, darken(c["mattress"], .1))   # seam along the foot edge
+    pen.rrect(36, 48, 74, 72, 11, c["pillowRim"])          # pillow with pink trim
+    pen.rrect(39.5, 51.5, 70.5, 68.5, 9, (250, 247, 242))  # fluffy white middle
+
+    pen.z_letter(88, 36, 4.0, c["zBlue"])                  # asleep already
+    pen.z_letter(98, 46, 3.0, lighten(c["zBlue"], .15))
+
+
+def draw_food_jar(pen):
+    """Organic Food Jar: a glassy jar of green stew with carrot chunks."""
+    c = ITEM_COLORS
+    pen.rrect(52, 62, 76, 92, 5, c["stew"])                # stew inside the jar
+    pen.rrect(63, 68, 73, 76, 2, c["carrot"])              # carrot chunk one
+    pen.rrect(54, 79, 61, 85, 2, c["carrot"])              # …and another
+    pen.ell(56, 75, 2.6, 2.6, c["stewDark"])               # speck of darker gunk
+    pen.ell(70, 86, 2.2, 2.2, c["stewDark"])
+
+    # Glass is implied, not tinted: thin bright edges down the sides plus a
+    # sheen bar — the stew shows through at full colour underneath.
+    pen.rrect(48.5, 52, 51.5, 90, 2, (255, 255, 255, 130))  # left glass edge
+    pen.rrect(76.5, 52, 79.5, 90, 2, (255, 255, 255, 130))  # right glass edge
+    pen.rrect(54, 58, 57, 86, 3, (255, 255, 255, 90))       # vertical sheen bar
+
+    pen.rrect(44, 42, 84, 56, 5, c["jarCap"])               # screw cap
+    pen.rrect(44, 50, 84, 53, 2, c["jarCapBand"])           # cap band
+    item_poly(pen, [(63, 49), (71, 42), (68, 53)], c["leaf"])   # little leaf emblem on the cap
+
+
+def render_item_cell(item_id):
+    img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
+    pen = Pen(img)
+
+    draw_item_shadow(pen)   # grounding shadow first, then the icon on top
+    {
+        "berrySnack":      draw_berries_snack,
+        "happyCandy":      draw_candy,
+        "energyDrink":     draw_energy_can,
+        "deluxeMeal":      draw_deluxe_meal,
+        "medicineKit":     draw_medicine_kit,
+        "toyBall":         draw_toy_ball,
+        "comfyBed":        draw_comfy_bed,
+        "organicFoodJar":  draw_food_jar,
+    }[item_id](pen)
+
+    return img
+
+
+def make_item_sheet():
+    n_rows = (len(ITEM_ORDER) + GRID_COLS - 1) // GRID_COLS
+    sheet = Image.new("RGBA", (GRID_COLS * CELL, n_rows * CELL), (0, 0, 0, 0))
+    for idx, item_id in enumerate(ITEM_ORDER):
+        col = idx % GRID_COLS
+        row = idx // GRID_COLS
+        cell = render_item_cell(item_id).resize((CELL, CELL), Image.BOX)
+        sheet.paste(cell, (col * CELL, row * CELL), cell)
+    return sheet
+
+
 def render_cell(pet, state, pose):
     img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
     pen = Pen(img)
@@ -541,13 +737,15 @@ def main():
     ap.add_argument("--preview", default=None, help="write contact-sheet previews into DIR")
     ap.add_argument("--only-crew", action="store_true", help="skip the pet sheets, draw just the cleaning crew")
     ap.add_argument("--no-crew", action="store_true", help="skip the cleaning-crew sheet, draw just the pets")
+    ap.add_argument("--only-items", action="store_true", help="skip everything else, draw just the shop-item icons")
+    ap.add_argument("--no-items", action="store_true", help="skip the shop-item icons sheet")
     args = ap.parse_args()
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_dir = args.out or os.path.join(root, "sprites-v2")
     os.makedirs(out_dir, exist_ok=True)
 
-    if not args.only_crew:
+    if not args.only_crew and not args.only_items:
         for pet in ROSTER:
             sheet = make_sheet(pet)
             path = os.path.join(out_dir, f"{pet['id']}.png")
@@ -555,12 +753,19 @@ def main():
             frames = {s: len(POSES.get(s, [{}])) for s in ROW_ORDER}
             print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if not args.no_crew:
+    if not args.no_crew and not args.only_items:
         sheet = make_crew_sheet()
         path = os.path.join(out_dir, "cleanCrew.png")
         sheet.save(path)
         frames = {s: len(CREW_POSES.get(s, [{}])) for s in CREW_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
+
+    if not args.no_items:
+        sheet = make_item_sheet()
+        path = os.path.join(out_dir, "shopItems.png")
+        sheet.save(path)
+        rows_used = (len(ITEM_ORDER) + GRID_COLS - 1) // GRID_COLS
+        print(f"{path}: {sheet.width}x{sheet.height}  icons={ITEM_ORDER}")
 
     if args.preview:
         os.makedirs(args.preview, exist_ok=True)
@@ -585,7 +790,7 @@ def main():
                 y += strip.height
             return contact
 
-        if not args.only_crew:
+        if not args.only_crew and not args.only_items:
             for pet in ROSTER:
                 rows = [(state, [render_cell(pet, state, p).resize((CELL, CELL), Image.BOX)
                                   for p in POSES.get(state, [{}])])
@@ -594,11 +799,21 @@ def main():
                 contact_strip(rows).save(pvp)
                 print(f"preview: {pvp}")
 
-        if not args.no_crew:
+        if not args.no_crew and not args.only_items:
             rows = [(state, [render_crew_cell(p).resize((CELL, CELL), Image.BOX)
                              for p in CREW_POSES.get(state, [{}])])
                     for state in CREW_ROWS]
             pvp = os.path.join(args.preview, "preview_cleanCrew.png")
+            contact_strip(rows).save(pvp)
+            print(f"preview: {pvp}")
+
+        if not args.no_items:
+            # One labelled strip per shelf row — icons left-to-right in ITEM_ORDER
+            rows = [("shelf row %d" % (row + 1),
+                     [render_item_cell(item).resize((CELL, CELL), Image.BOX)
+                      for item in ITEM_ORDER[row * GRID_COLS:(row + 1) * GRID_COLS]])
+                     for row in range((len(ITEM_ORDER) + GRID_COLS - 1) // GRID_COLS)]
+            pvp = os.path.join(args.preview, "preview_shopItems.png")
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 

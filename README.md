@@ -126,6 +126,8 @@ Tamagotchi/
 
 The roster now runs on **animated sprite sheets** instead of static per-state PNGs. Each pet gets one `sprites-v2/petN.png`: a 4-column × 6-row grid of 128px frames drawn at 4× supersampling, so the art stays smooth (no chunky pixels). Rows top-to-bottom are `dead / eat / happy / idle / play / sleep`, and the columns animate — idle blinks and bobs, eating chews on a berry, sleeping z's rise, playing hops with squash-and-stretch, happy sparkles.
 
+The item shop gets its own sheet too — `sprites-v2/shopItems.png` — one icon cell per catalogue entry (consumables and upgrades alike), drawn by the same generator and shown at the start of each row in the store and bag. If that PNG is missing, rows gracefully fall back to plain text.
+
 ### How they're made
 
 Every pet in the roster is **drawn entirely by code** — no drawing app, no downloaded assets, and no AI image generation. [`tools/gen_sheets.py`](tools/gen_sheets.py) builds each sprite with plain `ImageDraw` primitives (ellipses, rounded rectangles, polygons, arcs) at 4× supersampling: shapes are described in readable logical coordinates on a 128px canvas, rendered four times larger, then box-filtered back down — which is what turns crisp edges into smooth anti-aliased ones. The soft flat-shaded look comes from deriving light and dark variants automatically from each pet's base color instead of hand-painting gradients.

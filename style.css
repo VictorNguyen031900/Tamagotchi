@@ -314,10 +314,12 @@ body {
 }
 
 /* None of the choreography animates for folks who ask for less motion —
-   js/clean-anim.js skips the whole show too, this is just belt-and-braces */
+   js/clean-anim.js and the USE chomp in js/shop.js both skip their shows too,
+   this is just belt-and-braces */
 @media (prefers-reduced-motion: reduce) {
     .clean-crew.entering .crew-hop,
     .crew-hop.walking,
+    .consumed-item,
     .sparkle {
         animation: none;
     }
@@ -803,6 +805,17 @@ body {
     text-align: left;
 }
 
+/* Sprite icon of the entry, parked at the start of each row — drawn from
+   sprites-v2/shopItems.png by js/shop.js (row-major grid). The div is skipped
+   entirely if that sheet can't load, so rows degrade to plain text. */
+.shop-item-icon {
+    flex-shrink: 0;
+    width: 36px;      /* = ITEM_SHEET.iconPx in js/shop.js */
+    height: 36px;
+    background-repeat: no-repeat;
+    align-self: center;
+}
+
 .shop-item-info {
     flex: 1;
     min-width: 0;
@@ -881,4 +894,37 @@ body {
     font-size: 7px;
     color: #7d8894;
     text-align: center;
+}
+
+/* ---------------- Consumed-item show (js/shop.js) ----------------
+   Pressing USE closes the bag and drops the item's sprite over the pet on
+   the LCD; it bounces in, then chews through a couple of bites and vanishes. */
+
+.consumed-item {
+    position: absolute;
+    z-index: 5;        /* floats above the messes and the roaming sprite */
+    width: 30px;       /* = CONSUME.sizePx in js/shop.js */
+    height: 30px;
+    background-repeat: no-repeat;
+    pointer-events: none;
+    animation: itemPopIn .24s ease-out;   /* = CONSUME.popInMs */
+}
+
+@keyframes itemPopIn {
+    0%   { transform: translateY(8px) scale(.3); opacity: 0; }
+    60%  { transform: translateY(-3px) scale(1.12); opacity: 1; }
+    100% { transform: translateY(0) scale(1); }
+}
+
+/* The chomp itself: wobble, shrink through two bites, then out of sight */
+@keyframes itemBite {
+    0%   { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+    22%  { transform: translateY(-4px) scale(.95) rotate(-8deg); }
+    48%  { transform: translateY(2px) scale(.72) rotate(10deg); }
+    74%  { transform: translateY(5px) scale(.42) rotate(-10deg); opacity: .9; }
+    100% { transform: translateY(7px) scale(.08) rotate(6deg); opacity: 0; }
+}
+
+.consumed-item.biting {
+    animation: itemBite .85s ease-in forwards;   /* = CONSUME.biteMs */
 }
