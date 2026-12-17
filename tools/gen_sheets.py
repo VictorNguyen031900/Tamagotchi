@@ -57,6 +57,16 @@
 # sequence: emerge → hold → drift & fade → ghost. Keep THOUGHT_EMOTIONS in sync
 # with the THOUGHT.rows list in js/thought.js.
 #
+# It also renders the messes' own sheet — the 💩 piles and their stink wisps,
+# which used to be pure CSS shapes (see git history for .poop in style.css):
+#
+#     sprites-v2/poopSheet.png  — 512 x 256 px (4 columns x 2 rows)
+#
+# Row 0 holds four pile variants sharing one ground line; js/poop.js picks a
+# random column per mess. Row 1 is the stink loop: two wavy trails rising and
+# dissipating, with the fades baked into the alpha channel so CSS only steps
+# background-position. Keep POOP_ROWS in sync with POOP_SHEET in js/poop.js.
+#
 # Usage:
 #     python tools/gen_sheets.py                 # writes sprites-v2/ (pets + crew + bed + items)
 #     python tools/gen_sheets.py --only-crew     # just the cleaning-crew sheet
@@ -67,6 +77,8 @@
 #     python tools/gen_sheets.py --only-bed      # just the bed sheet
 #     python tools/gen_sheets.py --only-thought  # just the thought-bubble sheet
 #     python tools/gen_sheets.py --no-thought    # skip the thought-bubble sheet
+#     python tools/gen_sheets.py --only-poop     # just the poop & stink sheet
+#     python tools/gen_sheets.py --no-poop       # skip the poop & stink sheet
 #     python tools/gen_sheets.py --preview DIR   # contact sheets for eyeballing
 # ===================================================================
 
@@ -724,6 +736,195 @@ def make_bed_scene_preview(pet, path):
     img.save(path)
 
 
+# ===================== messes & stink (poop sheet) =====================
+# Replaces the old pure-CSS .poop pile with real Pillow art, and adds a row of
+# animated wisps for its stink. One 4 x 2 grid in sprites-v2/poopSheet.png:
+#
+#     row 0 "pile" : four pile variants (classic, squashed-wide, tall-narrow,
+#                    small-with-crumbs) sharing one ground line; js/poop.js picks
+#                    a random column per mess so no two look identical.
+#     row 1 "stink": two wavy trails that rise and fade out across four frames —
+#                    exactly like the old stinkRise keyframes, except with the
+#                    fades baked straight into the alpha channel (like the
+#                    thought bubbles) so CSS only steps background-position.
+#
+# Every cell displays at POOP_SHEET.cellPx on screen — js/poop.js and .poop /
+# .poop-stink in style.css both carry that number, keep all three files in
+# sync (background-size scales a whole sheet uniformly, so mixed display sizes
+# would distort the art). The anchoring contract — where each row's art sits
+# inside its cell so the two rows line up when composited — is spelled out in
+# the constants below and mirrored in those files' comments.
+
+POOP_ROWS = ["pile", "stink"]      # keep in sync with POOP_SHEET.rows in js/poop.js
+POOP_ROW_MAP = {name: i for i, name in enumerate(POOP_ROWS)}
+STINK_FRAMES = 4                  # cells per stink row — one full loop cycle
+
+# Same brown as the old CSS pile (#5c4630), with every shade derived the way
+# the rest of this file derives them; the wisp stroke keeps the old SVG's #5c4a33.
+POOP_COLORS = dict(
+    base=(92, 70, 48),
+    light=lighten((92, 70, 48), .20),
+    specLight=lighten((92, 70, 48), .55),
+    crumb=darken((92, 70, 48), .30),
+    stink=(92, 74, 51),           # the old stink-Rise SVG's stroke color
+)
+
+# One blob stack per pile variant. Every blob is (cx, cy, rx, ry); variants all
+# land on the same ground line so js/poop.js can anchor the cell identically
+# regardless of which column it picks. Optional keys: "tail" — the little flick
+# that makes a pile read as classic 💩 rather than plain rocks; "crumbs" — a
+# scatter of specks around the base.
+PILE_VARIANTS = [
+    dict(bottom=(64, 93, 25, 13), middle=(62.5, 80, 17, 10), top=(64.5, 68, 11.5, 8),
+         tail=[(71, 63), (80, 50), (75.5, 69)]),
+    dict(bottom=(64, 95, 28, 10), middle=(63, 86, 20, 7)),
+    dict(bottom=(64, 95, 19, 11), middle=(63.5, 78, 13.5, 9), top=(64, 62, 9.5, 7)),
+    dict(bottom=(64, 98, 17, 8.5), middle=(63, 88, 12, 6.5),
+         crumbs=[(41, 106), (90, 105), (52, 111), (78, 110)]),
+]
+
+# The two stink trails: footings straddle the pile's footprint so each wisp
+# rises right off the mound. STINK_BASE_Y is the composited anchor — at
+# POOP_SHEET.cellPx its bases land just above the tallest pile tops when the
+# row-1 child is parked bottom-aligned over the pile (see .poop-stink).
+STINK_WISP_X = (52, 80)
+STINK_BASE_Y = 54           # native y where each trail starts — see above
+STINK_RISE_PER_FRAME = 6    # native px each wisp climbs per loop frame
+STINK_SWAY_AMP = (3.2, 6.0) # sway amplitude grows as the trail rises
+STINK_STROKE = (3.6, 2.3)   # stroke radius tapers base → crest (native px) —
+                           # at cellPx that's ~2.5px on screen, like the old SVG
+STINK_WISP_LEN = 32         # native px a trail is drawn to — base → crest
+
+# Trail phases: the second wisp is half a cycle behind, so at least one is
+# always mid-flight — like the two independently-delayed .stink wisps used to be.
+STINK_WISP_PHASES = (.7, 3.9)      # rads — the second trails the first by ~π
+STINK_WISP_OFFSET = 2             # frames between the two trails' phases
+
+# Per-loop-frame opacity of a trail: starts invisible, fades in fast, stays
+# bright through the climb, then dissipates at the crest — the old keyframe's
+# curve, baked into the cell's alpha channel instead of animated.
+STINK_ALPHA = [.15, .95, .85, .05]
+
+
+def draw_pile_blob(pen, blob, c):
+    """One shaded blob: base fill, soft upper-left sheen, tiny specular glint."""
+    cx, cy, rx, ry = blob
+    pen.ell(cx, cy, rx, ry, c["base"])
+    # Upper-left sheen so the stacked blobs read rounded rather than flat discs
+    pen.ell(cx - rx * .30, cy - ry * .45, rx * .55, ry * .45, lighten(c["base"], .14))
+    # Specular dot up top-left — same little glint every other sprite has
+    pen.ell(cx - rx * .38, cy - ry * .60, max(.7, rx * .10), max(.7, ry * .12), c["specLight"])
+
+
+def draw_pile(pen, v):
+    """One pile variant — ground shadow first, then blobs bottom-to-top."""
+    c = POOP_COLORS
+
+    # Grounding shadow on the LCD floor, like every other sprite's
+    pen.yoff = 0
+    pen.ell(64, 111, 30, 5, (58, 70, 95, 66))
+
+    for blob in [v["bottom"], *([v["middle"]] if v.get("middle") else []),
+                 *([v["top"]] if v.get("top") else [])]:
+        draw_pile_blob(pen, blob, c)
+
+    if v.get("tail"):              # classic pile: the tilted 💩 tail flick
+        pen.tri(v["tail"], lighten(c["base"], .10))
+        pen.tri([(p[0] - 1.5, p[1] + 1) for p in v["tail"]], c["light"])
+
+    if v.get("crumbs"):            # the small pile left little specks too
+        for cx, cy in v["crumbs"]:
+            pen.ell(cx, cy, .9, .9, c["crumb"])
+
+
+def render_pile_cell(variant_idx):
+    img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
+    draw_pile(Pen(img), PILE_VARIANTS[variant_idx % len(PILE_VARIANTS)])
+    return img.resize((CELL, CELL), Image.BOX)
+
+
+def _wisp_points(bx, by, phase):
+    """Sample one wavy trail: x sways about 1.5 sine waves as it climbs, the
+    curl widening a little near the crest."""
+    pts = []
+    n = 46
+    for j in range(n + 1):
+        u = j / n
+        y = by - STINK_WISP_LEN * u                # the trail itself; its rise per frame is pen.yoff
+        sway = math.sin(u * 5.4 + phase) * (STINK_SWAY_AMP[0] + \
+                                           (STINK_SWAY_AMP[1] - STINK_SWAY_AMP[0]) * u)
+        pts.append((bx + sway, y))
+    return pts
+
+
+def _render_wisp_layer(bx, phase, s):
+    """Draw one trail on its own layer at loop-frame s — rise via pen.yoff so
+    the whole stroke climbs together like the old translateY keyframe did."""
+    tmp = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
+    pen = Pen(tmp)
+    pen.yoff = -STINK_RISE_PER_FRAME * s
+    r_base, r_crest = STINK_STROKE
+    pts = _wisp_points(bx, STINK_BASE_Y, phase)
+    for j, (x, y) in enumerate(pts):
+        r = r_base + (r_crest - r_base) * (j / (len(pts) - 1))
+        pen.ell(x, y, r, r, POOP_COLORS["stink"])
+
+    # Baked-in fade: keep just a fraction of the stroke's alpha this frame
+    if STINK_ALPHA[s] < 1:
+        a = tmp.getchannel('A').point(lambda p: int(p * STINK_ALPHA[s]))
+        tmp.putalpha(a)
+    return tmp
+
+
+def render_stink_cell(frame):
+    img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
+    for w, bx in enumerate(STINK_WISP_X):
+        s = (frame + w * STINK_WISP_OFFSET) % STINK_FRAMES
+        layer = _render_wisp_layer(bx, STINK_WISP_PHASES[w], s)
+        img = Image.alpha_composite(img, layer)
+    return img.resize((CELL, CELL), Image.BOX)
+
+
+def make_poop_sheet():
+    sheet = Image.new("RGBA", (GRID_COLS * CELL, len(POOP_ROWS) * CELL), (0, 0, 0, 0))
+    pile_row, stink_row = POOP_ROW_MAP["pile"], POOP_ROW_MAP["stink"]
+    for col in range(GRID_COLS):
+        cell = render_pile_cell(col)
+        sheet.paste(cell, (col * CELL, pile_row * CELL), cell)
+        cell = render_stink_cell(col)
+        sheet.paste(cell, (col * CELL, stink_row * CELL), cell)
+    return sheet
+
+
+def make_poop_scene_preview():
+    """Composite check image: what a mess looks like on screen across the whole
+    loop — the pile cell with the stink child parked exactly where style.css puts
+    it (same box, bottom-aligned), at POOP_SHEET.cellPx and upscaled for eyeballing.
+    Four frames side by side: one per step of the wisp cycle."""
+    cell_px = 44            # keep in sync with POOP_SHEET.cellPx
+    up = 3                  # preview upscale so the details stay visible
+
+    scene = Image.new("RGBA", (((cell_px + 12) * STINK_FRAMES + 4 * (STINK_FRAMES - 1)) * up,
+                               cell_px * up), (192, 201, 164, 255))   # LCD green
+
+    for col in range(STINK_FRAMES):
+        frame_img = Image.new("RGBA", (cell_px + 12, cell_px), (0, 0, 0, 0))
+
+        # The pile — one cell shrunk to its on-screen size…
+        pile_cell = render_pile_cell(0).resize((cell_px, cell_px), Image.BOX)
+        frame_img.paste(pile_cell, (6, 0), pile_cell)
+
+        # …and the stink child parked inset:0 over it — same box, so its art
+        # composites exactly where .poop-stink in style.css will show it.
+        stink_cell = render_stink_cell(col).resize((cell_px, cell_px), Image.BOX)
+        frame_img.paste(stink_cell, (6, 0), stink_cell)
+
+        big = frame_img.resize(((cell_px + 12) * up, cell_px * up), Image.LANCZOS)
+        scene.paste(big, (col * ((cell_px + 12) + 4) * up, 0), big)
+
+    return scene
+
+
 # ===================== thought bubbles (emotion musings) =====================
 # The speech bubble that pops over the pet's head while it ponders — which
 # emotion it shows is picked by js/thought.js from live stats. Same grid rules
@@ -1160,13 +1361,15 @@ def main():
     ap.add_argument("--no-bed", action="store_true", help="skip the bed sheet")
     ap.add_argument("--only-thought", action="store_true", help="skip everything else, draw just the thought-bubble sheet")
     ap.add_argument("--no-thought", action="store_true", help="skip the thought-bubble sheet")
+    ap.add_argument("--only-poop", action="store_true", help="skip everything else, draw just the poop & stink sheet")
+    ap.add_argument("--no-poop", action="store_true", help="skip the poop & stink sheet")
     args = ap.parse_args()
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_dir = args.out or os.path.join(root, "sprites-v2")
     os.makedirs(out_dir, exist_ok=True)
 
-    if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought:
+    if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
         for pet in ROSTER:
             sheet = make_sheet(pet)
             path = os.path.join(out_dir, f"{pet['id']}.png")
@@ -1174,38 +1377,44 @@ def main():
             frames = {s: len(POSES.get(s, [{}])) for s in ROW_ORDER}
             print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought:
+    if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
         sheet = make_crew_sheet()
         path = os.path.join(out_dir, "cleanCrew.png")
         sheet.save(path)
         frames = {s: len(CREW_POSES.get(s, [{}])) for s in CREW_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed and not args.only_thought):
+    if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed and not args.only_thought and not args.only_poop):
         sheet = make_xp_sheet()
         path = os.path.join(out_dir, "xpFx.png")
         sheet.save(path)
         frames = {s: len(XP_POSES.get(s, [{}])) for s in XP_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp and not args.only_thought):
+    if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp and not args.only_thought and not args.only_poop):
         sheet = make_bed_sheet()
         path = os.path.join(out_dir, "bed.png")
         sheet.save(path)
         print(f"{path}: {sheet.width}x{sheet.height}  rest row cells={BED_FRAME_COUNT}")
 
-    if not args.no_items and not args.only_xp and not args.only_bed and not args.only_thought:
+    if not args.no_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
         sheet = make_item_sheet()
         path = os.path.join(out_dir, "shopItems.png")
         sheet.save(path)
         rows_used = (len(ITEM_ORDER) + GRID_COLS - 1) // GRID_COLS
         print(f"{path}: {sheet.width}x{sheet.height}  icons={ITEM_ORDER}")
 
-    if args.only_thought or (not args.no_thought and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed):
+    if args.only_thought or (not args.no_thought and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_poop):
         sheet = make_thought_sheet()
         path = os.path.join(out_dir, "thoughtBubbles.png")
         sheet.save(path)
         print(f"{path}: {sheet.width}x{sheet.height}  rows={THOUGHT_EMOTIONS}  frames/row={THOUGHT_FRAME_COUNT}")
+
+    if args.only_poop or (not args.no_poop and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought):
+        sheet = make_poop_sheet()
+        path = os.path.join(out_dir, "poopSheet.png")
+        sheet.save(path)
+        print(f"{path}: {sheet.width}x{sheet.height}  pile variants={len(PILE_VARIANTS)}  stink frames/row={STINK_FRAMES}")
 
     if args.preview:
         os.makedirs(args.preview, exist_ok=True)
@@ -1230,7 +1439,7 @@ def main():
                 y += strip.height
             return contact
 
-        if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought:
+        if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
             for pet in ROSTER:
                 rows = [(state, [render_cell(pet, state, p).resize((CELL, CELL), Image.BOX)
                                   for p in POSES.get(state, [{}])])
@@ -1239,7 +1448,7 @@ def main():
                 contact_strip(rows).save(pvp)
                 print(f"preview: {pvp}")
 
-        if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought:
+        if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
             rows = [(state, [render_crew_cell(p).resize((CELL, CELL), Image.BOX)
                              for p in CREW_POSES.get(state, [{}])])
                     for state in CREW_ROWS]
@@ -1247,21 +1456,21 @@ def main():
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed and not args.only_thought):
+        if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed and not args.only_thought and not args.only_poop):
             rows = [("xp pop", [render_xp_cell(p).resize((CELL, CELL), Image.BOX)
                                 for p in XP_POSES["pop"][:GRID_COLS]])]
             pvp = os.path.join(args.preview, "preview_xpFx.png")
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp and not args.only_thought):
+        if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp and not args.only_thought and not args.only_poop):
             # One composite per pet: the exact landing spot js/bed-anim.js computes
             for pet in ROSTER:
                 pvp = os.path.join(args.preview, f"preview_scene_{pet['id']}.png")
                 make_bed_scene_preview(pet, pvp)
                 print(f"preview: {pvp}")
 
-        if not args.no_items and not args.only_xp and not args.only_bed and not args.only_thought:
+        if not args.no_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
             # One labelled strip per shelf row — icons left-to-right in ITEM_ORDER
             rows = [("shelf row %d" % (row + 1),
                      [render_item_cell(item).resize((CELL, CELL), Image.BOX)
@@ -1271,13 +1480,31 @@ def main():
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if args.only_thought or (not args.no_thought and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed):
+        if args.only_thought or (not args.no_thought and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_poop):
             # One labelled strip per emotion — its four pop-sequence frames in order
             rows = [(emotion, [render_thought_cell(emotion, col).resize((CELL, CELL), Image.BOX)
                                for col in range(THOUGHT_FRAME_COUNT)])
                     for emotion in THOUGHT_EMOTIONS]
             pvp = os.path.join(args.preview, "preview_thought.png")
             contact_strip(rows).save(pvp)
+            print(f"preview: {pvp}")
+
+        if args.only_poop or (not args.no_poop and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought):
+            # Labelled strips for the sheet's two rows, plus a scene composite showing
+            # one mess at display scale across the whole wisp loop (frames 0 → 3)
+            rows = [
+                ("pile variants", [render_pile_cell(i).resize((CELL, CELL), Image.BOX)
+                                   for i in range(len(PILE_VARIANTS))]),
+                ("stink loop", [render_stink_cell(col)
+                                for col in range(STINK_FRAMES)]),
+            ]
+            pvp = os.path.join(args.preview, "preview_poop.png")
+            contact_strip(rows).save(pvp)
+            print(f"preview: {pvp}")
+
+            scene = make_poop_scene_preview()
+            pvp = os.path.join(args.preview, "preview_poop_scene.png")
+            scene.save(pvp)
             print(f"preview: {pvp}")
 
 

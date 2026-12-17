@@ -191,9 +191,12 @@ function orderPilesNearby(piles, fromX, fromY) {
         }
         const pile = remaining.splice(bestIdx, 1)[0];
         route.push(pile);
-        // The mop stays parked at this pile, so the next leg starts from here
-        cx = parseFloat(pile.style.left) + 8;
-        cy = parseFloat(pile.style.top);
+        // The mop stays parked at this pile, so the next leg starts from here.
+        // Piles are 44px sprite cells (POOP_SHEET in js/poop.js) grounded at
+        // their bottom edge — footprint centre/ground come from its helper.
+        const fp = pileFootprint(pile);
+        cx = fp.x;
+        cy = fp.y;
     }
     return route;
 }
@@ -201,9 +204,16 @@ function orderPilesNearby(piles, fromX, fromY) {
 // Put the crew at (x, y) — the coordinates of its box's top-left corner
 function placeCrew(x, y, animateMs) {
     const b = screenBounds();
-    // Keep it on-screen: a flipped bucket drags a few px past one edge, and
-    // the mop head mustn't dive through the floor at the very bottom
-    x = Math.min(Math.max(x, 6), b.maxX - CREW_W + 30);
+    // Keep it on-screen — but anchor the side clamp to the mop head's planted
+    // point (box edge + MOP_CENTER_X), not the whole 92px box. Clamping the
+    // box itself drags the crew short of piles near an LCD edge, which reads
+    // as them scrubbing beside (not over) the mess. The bounds below cover
+    // every spot makeRandomPoopSpot() can produce, so no pile ever gets
+    // nudged off target; a flipped bucket can still poke a few px past one
+    // edge when it drags behind, just like before. The mop head mustn't dive
+    // through the floor at the very bottom, so y stays clamped too.
+    const headX = x + MOP_CENTER_X;
+    x = Math.min(Math.max(headX, -8), b.maxX + 22) - MOP_CENTER_X;
     y = Math.min(Math.max(y, -12), b.maxY - HEAD_DROP_Y + 40);
     if (animateMs) {
         crewEl.style.transition = 'transform ' + animateMs + 'ms linear';
@@ -215,11 +225,11 @@ function placeCrew(x, y, animateMs) {
 }
 
 // The current pile's scrub point in .pet coordinates (crew-box top-left that puts
-// the mop-head floor-line exactly on the middle of the pile's footprint)
+// the mop-head floor-line exactly on the middle of the pile's footprint — see
+// pileFootprint() in js/poop.js for where a mess's mound actually sits)
 function pileScrubSpot(pile) {
-    const px = parseFloat(pile.style.left);
-    const py = parseFloat(pile.style.top);
-    return { x: px - MOP_CENTER_X + 8, y: py + 8 - HEAD_DROP_Y };
+    const fp = pileFootprint(pile);
+    return { x: fp.x - MOP_CENTER_X, y: fp.y - HEAD_DROP_Y };
 }
 
 // Where the crew's box top-left currently is (read back from its inline transform)

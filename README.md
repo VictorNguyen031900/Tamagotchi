@@ -153,6 +153,8 @@ The roster now runs on **animated sprite sheets** instead of static per-state PN
 
 The item shop gets its own sheet too — `sprites-v2/shopItems.png` — one icon cell per catalogue entry (consumables and upgrades alike), drawn by the same generator and shown at the start of each row in the store and bag. If that PNG is missing, rows gracefully fall back to plain text.
 
+The messes got their own sheet as well — `sprites-v2/poopSheet.png` — which replaced the old pure-CSS `.poop` shapes and inline-SVG stink lines (drawn procedurally, like everything else in here). Row 0 holds four pile variants sharing one ground line; `js/poop.js` picks a random column per accident so no two messes look identical. Row 1 is the stink loop: two wavy trails that rise, sway and dissipate, with the fades baked straight into the alpha channel — like the thought bubbles — so `style.css` only steps `background-position` through them and needs no drawing or timers at all.
+
 And every so often the pet says what it's thinking: `sprites-v2/thoughtBubbles.png` holds one pop sequence per emotion (`neutral / happy / sad / sick / hungry`) that [`js/thought.js`](js/thought.js) floats over the pet's head — an ambient musing every ~20–45 seconds plus instant reactions when hunger or health dips below a warning line. The emotions are read straight from live stats, and the pops themselves are pure Pillow art with the fades baked into the alpha channel.
 
 ### How they're made

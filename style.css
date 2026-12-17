@@ -152,38 +152,14 @@ body {
     pointer-events: none;
 }
 
-/* One chunky brown pile per accident — pure CSS, no new sprites needed.
-   js/poop.js places each one with left/top in pixel steps. */
+/* One chunky brown pile per accident — Pillow art from sprites-v2/poopSheet.png
+   (pile row, drawn by tools/gen_sheets.py). js/poop.js picks a random variant
+   column and anchors the cell so its bottom edge sits on the mess's ground line. */
 .poop {
     position: absolute;
-    width: 16px;
-    height: 8px;
-    background: #5c4630;
-    border-radius: 7px 7px 5px 5px;
-}
-
-/* Middle and top blobs stack onto the bottom one */
-.poop::before,
-.poop::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #5c4630;
-}
-
-.poop::before { /* middle blob — narrower */
-    bottom: 7px;
-    width: 12px;
-    height: 7px;
-    border-radius: 6px;
-}
-
-.poop::after { /* top blob, tilted like the classic 💩 icon */
-    bottom: 13px;
-    width: 9px;
-    height: 6px;
-    border-radius: 4px 5px 2px 3px;
+    width: 44px;      /* = POOP_SHEET.cellPx — keep in sync with js/poop.js */
+    height: 44px;
+    pointer-events: none;
 }
 
 /* Messes "plop" in when they appear (class added by js/poop.js) */
@@ -197,33 +173,30 @@ body {
     animation: poopPop 0.25s ease-out;
 }
 
-/* ---------------- Stink lines (poop) ---------------- */
+/* ---------------- Stink wisps (poop) ---------------- */
 
-/* A gentle wavy trail, drawn as an inline SVG so it stays crisper than a blob */
-@keyframes stinkRise {
-    0%   { transform: translateY(3px) translateX(-2px); opacity: 0; }
-    12%  { opacity: .85; }
-    62%  { transform: translateY(-11px) translateX(3px); opacity: .75; }
-    100% { transform: translateY(-28px) translateX(-1px); opacity: 0; }
-}
-
-.poop .stink {
+/* Both trails — their rise, sway and fades — are baked into the stink row of
+   sprites-v2/poopSheet.png with alpha, like the thought bubbles. This child
+   only steps background-position through the loop: each cell is held for a
+   quarter of the 2.8s cycle and snaps at the boundaries, exactly what the old
+   stinkRise keyframe did — no drawing, no JS timers. */
+.poop-stink {
     position: absolute;
-    bottom: 16px;                  /* just above the top blob */
-    width: 14px;
-    height: 48px;
-    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='48'><path d='M7 46 C3 38 11 32 7 24 C3 17 11 13 7 7 C5 3.5 7 1 7 0' fill='none' stroke='%235c4a33' stroke-width='2.4' stroke-linecap='round'/></svg>") no-repeat center bottom;
-    animation: stinkRise 2.8s ease-in-out infinite;
+    inset: 0;              /* same box as the pile cell — its art is pre-aligned */
     pointer-events: none;
+    animation: poopStinkLoop 2.8s linear infinite;
 }
 
-/* Two wisps, offset and delayed so the smell looks alive rather than mechanical */
-.poop .stink.s1 { left: -5px; animation-delay: .35s; }
-.poop .stink.s2 { left: 7px;  animation-delay: 1.4s; }
+@keyframes poopStinkLoop {
+    0%,   24.9% { background-position:   0px -44px; }   /* cell (stink row, col 0) */
+    25%,  49.9% { background-position: -44px -44px; }
+    50%,  74.9% { background-position: -88px -44px; }
+    75%, 100%   { background-position: -132px -44px; }
+}
 
 /* No motion for folks who ask for none — the pile stays, the stink doesn't */
 @media (prefers-reduced-motion: reduce) {
-    .poop .stink { animation: none; opacity: 0; }
+    .poop-stink { animation: none; opacity: 0; }
 }
 
 /* ---------------- Cleaning crew (sprite-based) ----------------
