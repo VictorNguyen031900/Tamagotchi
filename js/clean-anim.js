@@ -327,11 +327,12 @@ function victoryTwirlAndLeave() {
 
 // Pop a few pixel sparkles up from (cx, cy) — colours rotate so it doesn't look identical.
 // cx/cy are screen-pixel coords inside .pet (the same space the messes live in).
-function spawnSparkles(cx, cy) {
-    const palette = ['w', 'y', 'b'];
+// Optional palette overrides the default white/gold/blue mix (js/xp-anim.js asks for gold).
+function spawnSparkles(cx, cy, palette) {
+    const colors = palette || ['w', 'y', 'b'];
     for (let i = 0; i < 4; i++) {
         const s = document.createElement('span');
-        s.className = 'sparkle sparkle-' + palette[i % palette.length];
+        s.className = 'sparkle sparkle-' + colors[i % colors.length];
         const ang = Math.random() * Math.PI - Math.PI / 2; // mostly upward-ish fan
         s.style.left = (cx + Math.round(Math.cos(ang) * (5 + i))) + 'px';
         s.style.top = (cy - 4) + 'px';

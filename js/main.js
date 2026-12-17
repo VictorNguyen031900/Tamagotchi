@@ -159,6 +159,7 @@ function restartGame() {
 
     cancelCleaningAnimation(); // stop any mop show that was mid-sweep
     cancelConsumeAnimation();  // …or a treat that was still being chewed
+    cancelXpPopups();          // …or an XP chip still floating up
     clearAllPoops(); // a fresh start has no messes on screen
 
     // Greet the revived pet — otherwise the old "passed away" notice lingers

@@ -314,12 +314,13 @@ body {
 }
 
 /* None of the choreography animates for folks who ask for less motion —
-   js/clean-anim.js and the USE chomp in js/shop.js both skip their shows too,
-   this is just belt-and-braces */
+   js/clean-anim.js, the USE chomp in js/shop.js and the XP coin show in
+   js/xp-anim.js all skip their shows too; this is just belt-and-braces */
 @media (prefers-reduced-motion: reduce) {
     .clean-crew.entering .crew-hop,
     .crew-hop.walking,
     .consumed-item,
+    .xp-fx,
     .sparkle {
         animation: none;
     }
@@ -927,6 +928,55 @@ body {
 
 .consumed-item.biting {
     animation: itemBite .85s ease-in forwards;   /* = CONSUME.biteMs */
+}
+
+/* ---------------- XP-gain FX (js/xp-anim.js) ----------------
+
+   The overlay holds a sprite coin (sprites-v2/xpFx.png, frames cycled by
+   js/xp-anim.js) with a gold "+N" chip underneath; the whole group pops in
+   above the pet's head and drifts up & fades. Motion is pure CSS — no JS
+   tweening, same deal as every other show on this device. */
+
+.xp-fx {
+    position: absolute;
+    z-index: 6;        /* floats above messes, the sprite and consumed items */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+    animation: xpRise .95s ease-out forwards; /* = XPPop.riseMs in js/xp-anim.js */
+}
+
+/* One cell of the coin sheet — background position set inline per frame by js/xp-anim.js */
+.sprite-xp {
+    width: 64px;       /* = XP_FX.sizePx in js/xp-anim.js — keep in sync */
+    height: 64px;
+    background-repeat: no-repeat;
+}
+
+/* The "+N" pill itself sits static under the coin — amount is always readable */
+.xp-popup {
+    width: 64px;       /* = XPPop.widthPx in js/xp-anim.js — keep in sync */
+    padding: 5px 0 4px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 8px;
+    line-height: 1;
+    letter-spacing: 0.5px;
+    color: #6d510a;    /* dark gold-brown, same ink as the shop's BUY keys */
+    background: linear-gradient(#ffd93d, #eab724);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.6),
+                0 2px 3px rgba(40, 60, 80, 0.25);
+}
+
+/* Overshoot-pop on entry, then a slow drift upward and a fade out */
+@keyframes xpRise {
+    0%   { opacity: 0; transform: translateY(6px) scale(.4); }
+    15%  { opacity: 1; transform: translateY(-2px) scale(1.2); } /* bounce-in overshoot */
+    30%  { transform: translateY(-7px) scale(1); }
+    75%  { opacity: 1; transform: translateY(-16px) scale(.95); }
+    100% { opacity: 0; transform: translateY(-28px) scale(.8); }
 }
 
 /* ---------------- Developer menu (DEV key + modal) ---------------- */

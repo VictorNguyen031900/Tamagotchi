@@ -102,10 +102,12 @@ function performAction(action) {
     if (!statusText) return;
     showStatusMessage(statusText);
 
-    // Caring for the pet earns experience toward its next level
+    // Caring for the pet earns experience toward its next level; the gold
+    // chip floating up over the LCD shows what just came in (js/xp-anim.js)
     const xpGain = XP.gainPerAction[action] || 0;
     if (xpGain > 0) {
         grantXp(xpGain);
+        showXpGainPopup(xpGain);
     }
 
     // Feeding while clean pushes the mess meter toward an accident

@@ -24,6 +24,14 @@
 #
 # Keep CREW_ROWS / CREW_POSES in sync with CREW_SHEET in js/clean-anim.js.
 #
+# It also renders the XP-gain coin-flip FX sheet used by js/xp-anim.js:
+#
+#     sprites-v2/xpFx.png    — 512 x 128 px (4 columns x 1 row)
+#
+# One sequence row ("pop") of a gold coin that springs up, spins edge-on
+# mid-air, flips over and twinkles out under star sparkles. Keep XP_ROWS /
+# XP_POSES in sync with XP_FX in js/xp-anim.js.
+#
 # Plus a sheet of shop-item icons used by the item shop & bag in js/shop.js:
 #
 #     sprites-v2/shopItems.png  — 512 x 256 px (4 columns x 2 rows)
@@ -35,6 +43,8 @@
 #     python tools/gen_sheets.py                 # writes sprites-v2/ (pets + crew + items)
 #     python tools/gen_sheets.py --only-crew     # just the cleaning-crew sheet
 #     python tools/gen_sheets.py --no-crew       # just the pets
+#     python tools/gen_sheets.py --only-xp       # just the XP-coin FX sheet
+#     python tools/gen_sheets.py --no-xp         # skip the XP-coin FX sheet
 #     python tools/gen_sheets.py --only-items    # just the shop-item icons
 #     python tools/gen_sheets.py --preview DIR   # contact sheets for eyeballing
 # ===================================================================
@@ -486,6 +496,96 @@ def make_crew_sheet():
     return sheet
 
 
+# ===================== XP-gain coin flip FX =====================
+# Frames for the "you earned XP!" show in js/xp-anim.js: a gold coin springs
+# up above the pet's head, spins edge-on mid-air, flips over and twinkles out
+# under star sparkles. Same grid rules as the pets & crew, one sequence row.
+
+XP_ROWS = ["pop"]            # keep in sync with XP_FX.rows in js/xp-anim.js
+XP_ROW_MAP = {name: i for i, name in enumerate(XP_ROWS)}
+
+XP_POSES = {
+    "pop": [
+        {"phase": "emerge"},   # small coin peeking out of the bottom edge
+        {"phase": "spring"},   # edge-on spin, rising on a streak of trails
+        {"phase": "flip"},     # mid-air flip with a soft glow ring + side sparks
+        {"phase": "twinkle"},  # full-face coin under a crown of star sparkles
+    ],
+}
+
+XP_COLORS = dict(
+    coin=(226, 183, 44),            # shop-gold coin face — matches the BUY keys & energy bolt
+    coinLight=lighten((226, 183, 44), .45),
+    coinShine=(255, 227, 130),      # bright specular / edge-on shine stripe
+    rim=darken((226, 183, 44), .30),        # darker outer ring for depth
+    halo=(255, 219, 92, 60),                # soft glow disc behind the bright frames
+    spark=(255, 219, 92),           # same gold as the happy poses' star sparks
+    streak=(255, 219, 92, 96),       # rising motion trails beneath a hop
+)
+
+# Per-phase geometry: where the coin sits and how wide it reads. "spring" is
+# drawn edge-on (tall & thin) so the sequence reads as a real flip. Sizes are
+# tuned for the in-game display scale — see XP_FX.sizePx in js/xp-anim.js.
+XP_GEO = {
+    "emerge":  dict(cx=64, cy=92, rx=10.0, ry=8.0),
+    "spring":  dict(cx=64, cy=74, rx=5.0, ry=17.0),
+    "flip":    dict(cx=64, cy=58, rx=16.0, ry=13.0),
+    "twinkle": dict(cx=64, cy=44, rx=15.0, ry=13.0),
+}
+
+
+def draw_xp_coin(pen, d):
+    c = XP_COLORS
+    g = XP_GEO[d.get("phase", "emerge")]
+    cx, cy, rx, ry = g["cx"], g["cy"], g["rx"], g["ry"]
+
+    if d.get("phase") in ("flip", "twinkle"):   # soft halo behind the bright frames
+        pen.ell(cx, cy, rx + 6, ry + 6, c["halo"])
+
+    pen.ell(cx, cy, rx + 1, ry + 1, c["rim"])  # darker edge ring -> depth
+    pen.ell(cx, cy, rx, ry, c["coin"])         # coin face
+
+    if d.get("phase") == "spring":             # edge-on: shine stripe down the middle
+        pen.line(cx, cy - ry + 2, cx, cy + ry - 2, c["coinShine"], w=1.4)
+    else:                                      # specular dot up top-left of the face
+        pen.ell(cx - rx * .35, cy - ry * .4, max(.8, rx * .26), max(.8, ry * .22), c["coinShine"])
+
+    if d.get("phase") == "emerge":             # little glints as it peeks out
+        for sx, sy in ((46, 100), (82, 97)):
+            pen.ell(sx, sy, 1.0, 1.0, c["spark"])
+
+    if d.get("phase") == "spring":             # rising speed streaks below the coin
+        for sx in (55, 73):
+            pen.line(sx, cy + ry + 3, sx - 2, cy + ry + 14, c["streak"], w=1.4)
+
+    if d.get("phase") == "flip":               # two side sparks while it turns over
+        for sx, sy in ((43, 50), (85, 47)):
+            pen.star(sx, sy, 3.2, c["spark"])
+            pen.ell(sx, sy, 1.1, 1.1, (255, 255, 255, 235))
+
+    if d.get("phase") == "twinkle":            # crown of star sparkles overhead
+        for sx, sy, sr in ((40, 30, 4.2), (88, 28, 4.2), (64, 21, 3.4)):
+            pen.star(sx, sy, sr, c["spark"])
+            pen.ell(sx, sy, max(.5, sr * .3), max(.5, sr * .3), (255, 255, 255, 235))
+
+
+def render_xp_cell(pose):
+    img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
+    pen = Pen(img)
+    draw_xp_coin(pen, pose)   # pure FX — no grounded shadow needed for a floating coin
+    return img.resize((CELL, CELL), Image.BOX)
+
+
+def make_xp_sheet():
+    sheet = Image.new("RGBA", (GRID_COLS * CELL, len(XP_ROWS) * CELL), (0, 0, 0, 0))
+    for state in XP_ROWS:
+        row = XP_ROW_MAP[state]
+        for col, pose in enumerate(XP_POSES.get(state, [{}])[:GRID_COLS]):
+            cell = render_xp_cell(pose)
+            sheet.paste(cell, (col * CELL, row * CELL), cell)
+    return sheet
+
+
 # ===================== shop-item icons =====================
 # One icon per entry of SHOP_ITEMS in js/shop.js — drawn into a single
 # 4 x 2 grid and read row-major by the store rows. Same draw primitives and
@@ -737,6 +837,8 @@ def main():
     ap.add_argument("--preview", default=None, help="write contact-sheet previews into DIR")
     ap.add_argument("--only-crew", action="store_true", help="skip the pet sheets, draw just the cleaning crew")
     ap.add_argument("--no-crew", action="store_true", help="skip the cleaning-crew sheet, draw just the pets")
+    ap.add_argument("--only-xp", action="store_true", help="skip everything else, draw just the XP-coin FX sheet")
+    ap.add_argument("--no-xp", action="store_true", help="skip the XP-coin FX sheet")
     ap.add_argument("--only-items", action="store_true", help="skip everything else, draw just the shop-item icons")
     ap.add_argument("--no-items", action="store_true", help="skip the shop-item icons sheet")
     args = ap.parse_args()
@@ -745,7 +847,7 @@ def main():
     out_dir = args.out or os.path.join(root, "sprites-v2")
     os.makedirs(out_dir, exist_ok=True)
 
-    if not args.only_crew and not args.only_items:
+    if not args.only_crew and not args.only_items and not args.only_xp:
         for pet in ROSTER:
             sheet = make_sheet(pet)
             path = os.path.join(out_dir, f"{pet['id']}.png")
@@ -753,14 +855,21 @@ def main():
             frames = {s: len(POSES.get(s, [{}])) for s in ROW_ORDER}
             print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if not args.no_crew and not args.only_items:
+    if not args.no_crew and not args.only_items and not args.only_xp:
         sheet = make_crew_sheet()
         path = os.path.join(out_dir, "cleanCrew.png")
         sheet.save(path)
         frames = {s: len(CREW_POSES.get(s, [{}])) for s in CREW_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if not args.no_items:
+    if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items):
+        sheet = make_xp_sheet()
+        path = os.path.join(out_dir, "xpFx.png")
+        sheet.save(path)
+        frames = {s: len(XP_POSES.get(s, [{}])) for s in XP_ROWS}
+        print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
+
+    if not args.no_items and not args.only_xp:
         sheet = make_item_sheet()
         path = os.path.join(out_dir, "shopItems.png")
         sheet.save(path)
@@ -790,7 +899,7 @@ def main():
                 y += strip.height
             return contact
 
-        if not args.only_crew and not args.only_items:
+        if not args.only_crew and not args.only_items and not args.only_xp:
             for pet in ROSTER:
                 rows = [(state, [render_cell(pet, state, p).resize((CELL, CELL), Image.BOX)
                                   for p in POSES.get(state, [{}])])
@@ -799,7 +908,7 @@ def main():
                 contact_strip(rows).save(pvp)
                 print(f"preview: {pvp}")
 
-        if not args.no_crew and not args.only_items:
+        if not args.no_crew and not args.only_items and not args.only_xp:
             rows = [(state, [render_crew_cell(p).resize((CELL, CELL), Image.BOX)
                              for p in CREW_POSES.get(state, [{}])])
                     for state in CREW_ROWS]
@@ -807,7 +916,14 @@ def main():
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if not args.no_items:
+        if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items):
+            rows = [("xp pop", [render_xp_cell(p).resize((CELL, CELL), Image.BOX)
+                                for p in XP_POSES["pop"][:GRID_COLS]])]
+            pvp = os.path.join(args.preview, "preview_xpFx.png")
+            contact_strip(rows).save(pvp)
+            print(f"preview: {pvp}")
+
+        if not args.no_items and not args.only_xp:
             # One labelled strip per shelf row — icons left-to-right in ITEM_ORDER
             rows = [("shelf row %d" % (row + 1),
                      [render_item_cell(item).resize((CELL, CELL), Image.BOX)
