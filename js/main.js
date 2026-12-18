@@ -172,6 +172,7 @@ function restartGame() {
     cancelConsumeAnimation();  // …or a treat that was still being chewed
     cancelXpPopups();          // …or an XP chip still floating up
     cancelBedSequence();       // …or a bed mid-tuck-in for the pet before it died
+    cancelTrampolineShow();    // …or a trampoline mid-bounce when the old pet died
     initThoughts();            // fresh start — let this revived pet think again too
     clearAllPoops(); // a fresh start has no messes on screen
 

@@ -168,6 +168,12 @@ const SFX = {
         playNote({ freq: noteFreq('C6'), t: 0.21, dur: 0.35, vol: 0.5, hold: 0.3, vibDepth: 0.012 });
     },
 
+    // Play's trampoline: a springy two-tone wobble — low thump, bouncy rebound
+    boing() {
+        playNote({ freq: noteFreq('G4'), dur: 0.13, vol: 0.4, vibDepth: 0.02 });
+        playNote({ freq: noteFreq('E5'), t: 0.08, dur: 0.1, vol: 0.36, vibDepth: 0.015 });
+    },
+
     // Sleep: soft descending triangle-wave lullaby
     sleep() {
         playNote({ freq: noteFreq('C5'), type: 'triangle', dur: 0.28, vol: 0.3, attack: 0.012 });

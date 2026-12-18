@@ -22,6 +22,11 @@ function performAction(action) {
         return;
     }
 
+    // A trampoline mid-show would only outlive the action that started it — any
+    // other key sends it away first (see js/trampoline-anim.js). This includes
+    // Sleep, whose tuck-in choreography needs a clean floor to walk onto.
+    cancelTrampolineShow();
+
     // Bed-show bookkeeping (js/bed-anim.js): any key but Sleep interrupts a
     // mid-stroll pet or sends the bed away; Sleep either wakes an already
     // sleeping pet or starts the full tuck-in choreography.
@@ -74,6 +79,10 @@ function performAction(action) {
             energyChange = -10;
             SFX.play();
             statusText = "That was so much fun!";
+            // A trampoline pops in under the pet's feet and squash-bounces it for a
+            // couple of seconds — see js/trampoline-anim.js. Returns false (dead,
+            // missing sheet or reduced motion) so Play always still works.
+            startTrampolineShow();
             break;
         case 'sleep':
             energyChange = 25;

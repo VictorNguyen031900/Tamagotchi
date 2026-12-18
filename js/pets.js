@@ -71,6 +71,7 @@ function selectPet(id) {
     cancelConsumeAnimation();  // …or an item still mid-chomp for the old pet
     cancelXpPopups();          // …or an XP chip still floating up for the old pet
     cancelBedSequence();       // …or a bed the old pet was tucked into
+    cancelTrampolineShow();    // …or a trampoline mid-bounce for the old pet
     initThoughts();            // fresh ears — start listening for this new pet's musings
     // Recreate any messes this pet left on screen before you last saw it
     syncPoopElements();

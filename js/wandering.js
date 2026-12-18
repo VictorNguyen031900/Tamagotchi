@@ -74,7 +74,7 @@ function scheduleRetarget() {
 
 // Runs every tick: take one chunky grid step unless sleeping, dead or mid-bed-show
 function wanderStep() {
-    if (!gameState.isAlive || gameState.currentAction === 'sleep' || isBedActive()) return;
+    if (!gameState.isAlive || gameState.currentAction === 'sleep' || isBedActive() || isTrampolineActive()) return;
 
     // After dark the pet ambles at half speed — it stands still on every other
     // tick so the stroll feels drowsier (see js/day-night.js)

@@ -48,6 +48,15 @@
 # z-bubbles drifting up the foot end. BED_PLACEMENT marks the logical spot
 # where a sleeping pet's feet land — keep it in sync with js/bed-anim.js.
 #
+# And the trampoline that pops in under the pet's feet when Play is pressed —
+# used by the bounce show in js/trampoline-anim.js:
+#
+#     sprites-v2/trampoline.png  — 512 x 128 px (4 columns x 1 row)
+#
+# One "bounce" row of four phases: taut rest, compressed on landing, rebound
+# stretch and a settled ripple. TRAMP_PLACEMENT marks the mat surface the show
+# parks under the pet — keep it in sync with js/trampoline-anim.js.
+#
 # It also renders the emotion thought-bubble sheet shown when the pet ponders —
 # which mood to show is picked by js/thought.js from live stats.
 #
@@ -74,6 +83,8 @@
 #     python tools/gen_sheets.py --only-xp       # just the XP-coin FX sheet
 #     python tools/gen_sheets.py --no-xp         # skip the XP-coin FX sheet
 #     python tools/gen_sheets.py --only-items    # just the shop-item icons
+#     python tools/gen_sheets.py --no-tramp      # skip the trampoline sheet
+#     python tools/gen_sheets.py --only-tramp    # just the trampoline sheet
 #     python tools/gen_sheets.py --only-bed      # just the bed sheet
 #     python tools/gen_sheets.py --only-thought  # just the thought-bubble sheet
 #     python tools/gen_sheets.py --no-thought    # skip the thought-bubble sheet
@@ -736,6 +747,155 @@ def make_bed_scene_preview(pet, path):
     img.save(path)
 
 
+# ===================== trampoline (Play bounce show) =====================
+# The trampoline that pops in under the pet's feet when Play is pressed —
+# js/trampoline-anim.js squash-bounces the pet on it while the play-row sprite
+# animation loops above. Same soft flat-shaded look as everything else, drawn
+# into a single 4-column "bounce" row:
+#
+#     col 0: taut rest              col 1: compressed on landing (squash)
+#     col 2: rebound stretch        col 3: settled ripple
+#
+# Keep TRAMP_ROWS in sync with TRAMP_SHEET.rows in js/trampoline-anim.js.
+
+TRAMP_ROWS = ["bounce"]          # keep in sync with TRAMP_SHEET.rows in js/trampoline-anim.js
+TRAMP_ROW_MAP = {name: i for i, name in enumerate(TRAMP_ROWS)}
+TRAMP_FRAME_COUNT = 4           # cells per row — one bounce phase each
+
+# Placement contract with js/trampoline-anim.js — every number here must match
+# its constants. The show parks the mat surface (landSpot, sheet-cell coordinates)
+# TRAMP.hoverPx BELOW the pet's foot line, so the pet bounces ABOVE the
+# trampoline instead of standing on it; TRAMP_ANCHOR_Y is the native y in a PET
+# cell measured from its feet — same convention as the bed's BED_SLEEP_SPOT /
+# PET_ANCHOR_Y. x is always the cell centre (64).
+TRAMP_PLACEMENT = dict(
+    trampFramePx=112,      # display size of one trampoline-sheet cell (TRAMP_SHEET.framePx)
+    petDisplayPx=100,      # WALK.spriteSize — the roaming sprite's screen size
+    landSpot=(64, 70),     # logical point on this cell marking the mat surface:
+                          # x = mat centre-line, y just above the taut mat surface.
+                          # Must match TRAMP_LAND_SPOT in js/trampoline-anim.js.
+    anchorY=96,            # native y in a PET cell measured from its feet (must match
+                          # TRAMP_ANCHOR_Y); same convention as BED's PET_ANCHOR_Y
+    hoverPx=12,            # air gap between the pet's foot line and the mat surface —
+                          # must match TRAMP.gapPx in js/trampoline-anim.js
+)
+
+TRAMP_COLORS = dict(
+    mat=(238, 116, 92),        # coral-red safety mat — pops against the LCD green
+    rim=darken((238, 116, 92), .30),
+    sheen=lighten((238, 116, 92), .26),
+    metal=(150, 162, 178),     # spring coils & rubber feet
+    metalLight=lighten((150, 162, 178), .28),
+    dust=(196, 204, 214, 130),
+)
+
+
+def draw_tramp_spring(pen, x, top, bottom):
+    """One coil spring as a zig-zag stroke from (x, top) down to (x, bottom)."""
+    span = bottom - top
+    if span <= 2:
+        pen.line(x, top, x, bottom, TRAMP_COLORS["metal"], w=2)
+        return
+    steps = max(3, int(span // 8))
+    px, py = x + 3, top
+    for i in range(steps):
+        nx = x - 3 if (i % 2) else x + 3
+        ny = top + span * (i + 1) / steps
+        pen.line(px, py, nx, ny, TRAMP_COLORS["metal"], w=2)
+        px, py = nx, ny
+
+
+def draw_trampoline(pen, frame):
+    c = TRAMP_COLORS
+
+    # Grounding shadow — same footprint the bed and cleaning crew sit on
+    pen.ell(64, 122, 55, 6, (58, 70, 95, 68))
+
+    if frame == 0:      # taut rest — coils at full length under a flat mat
+        mat_cy, mat_rx, mat_ry = 73, 52, 8
+        spring_top, spring_bottom = 82, 110
+    elif frame == 1:    # compressed on landing — mat pancaked between the coils
+        mat_cy, mat_rx, mat_ry = 87, 57, 5
+        spring_top, spring_bottom = 94, 110
+    elif frame == 2:    # rebound stretch — the mat's been pushed skyward
+        mat_cy, mat_rx, mat_ry = 56, 54, 7
+        spring_top, spring_bottom = 50, 110
+    else:               # settled ripple — a touch high with faint vibration specks
+        mat_cy, mat_rx, mat_ry = 71, 52, 8
+        spring_top, spring_bottom = 80, 110
+
+    # Rubber feet under each spring column
+    for lx in (13, 42, 86, 115):
+        pen.rrect(lx - 4, 110, lx + 4, 117, 2, c["metalLight"])
+
+    # Springs: four coils hugging the rim's underside — drawn first so the mat
+    # covers their tops and only the working length shows between mat and feet
+    for lx in (13, 42, 86, 115):
+        draw_tramp_spring(pen, lx, spring_top, 110)
+
+    # Rim ring first, then the mat on top of it — leaves a darker outline band
+    pen.ell(64, mat_cy, mat_rx + 2, mat_ry + 2, c["rim"])
+    pen.ell(64, mat_cy, mat_rx, mat_ry, c["mat"])
+
+    # Sheen across the upper half of the mat so it reads as padded, not flat paint
+    pen.ell(64, mat_cy - max(2, mat_ry // 2), int(mat_rx * .78), max(2, int(mat_ry * .5)), c["sheen"])
+
+    if frame == 1:      # little impact puffs beside the feet where the coils land
+        for lx in (23, 105):
+            pen.ell(lx, 107, 3.2, 2, c["dust"])
+
+    if frame == 2:      # two little up-streaks flanking the rebound
+        for sx in (28, 100):
+            pen.line(sx, mat_cy + 16, sx, mat_cy + 7, (255, 255, 255, 120), w=1.6)
+
+    if frame == 3:      # three specks still dancing on the settled surface
+        for px in (48, 62, 78):
+            pen.ell(px, mat_cy - 5, 1.4, 1.0, lighten(c["mat"], .5))
+
+
+def render_tramp_cell(frame):
+    img = Image.new("RGBA", (CELL * SS, CELL * SS), (0, 0, 0, 0))
+    pen = Pen(img)
+    draw_trampoline(pen, frame)
+    return img.resize((CELL, CELL), Image.BOX)
+
+
+def make_tramp_sheet():
+    sheet = Image.new("RGBA", (GRID_COLS * CELL, len(TRAMP_ROWS) * CELL), (0, 0, 0, 0))
+    row = TRAMP_ROW_MAP[TRAMP_ROWS[0]]
+    for col in range(GRID_COLS):
+        cell = render_tramp_cell(col % TRAMP_FRAME_COUNT).resize((CELL, CELL), Image.BOX)
+        sheet.paste(cell, (col * CELL, row * CELL), cell)
+    return sheet
+
+
+def make_tramp_scene_preview(pet, path):
+    """Composite check image: a pet standing on the trampoline at exactly the
+    offsets js/trampoline-anim.js will use. Rendered with TRAMP_PLACEMENT so
+    what you see here is where the in-game show will land — nudge landSpot /
+    anchorY until it sits right, then mirror in JS."""
+    p = TRAMP_PLACEMENT  # noqa: keep referenced here as the single source of truth
+    k = p["trampFramePx"] / CELL      # trampoline-sheet cell -> screen scale
+    pet_k = p["petDisplayPx"] / CELL   # pet sheet-cell -> screen scale
+
+    img = Image.new("RGBA", (340, 250), (192, 201, 164, 255))   # LCD-green backdrop
+
+    # Park the trampoline mid-frame (the JS clamps this against the real screen bounds)
+    tx, ty = 70.0, 38.0
+    tramp_disp = render_tramp_cell(0).resize((p["trampFramePx"], p["trampFramePx"]), Image.BOX)
+    img.paste(tramp_disp, (int(round(tx)), int(round(ty))), tramp_disp)
+
+    # Pet hovers hoverPx above the mat surface — same placement math js/trampoline-anim.js does
+    pet_x = tx + p["landSpot"][0] * k - 64 * pet_k
+    pet_y = ty + p["landSpot"][1] * k - p["anchorY"] * pet_k - p["hoverPx"]
+
+    ready_img = render_cell(pet, "play", POSES["play"][0]).resize((CELL, CELL), Image.BOX)
+    pet_disp = ready_img.resize((p["petDisplayPx"], p["petDisplayPx"]), Image.LANCZOS)
+    img.paste(pet_disp, (int(round(pet_x)), int(round(pet_y))), pet_disp)
+
+    img.save(path)
+
+
 # ===================== messes & stink (poop sheet) =====================
 # Replaces the old pure-CSS .poop pile with real Pillow art, and adds a row of
 # animated wisps for its stink. One 4 x 2 grid in sprites-v2/poopSheet.png:
@@ -1359,6 +1519,8 @@ def main():
     ap.add_argument("--no-items", action="store_true", help="skip the shop-item icons sheet")
     ap.add_argument("--only-bed", action="store_true", help="skip everything else, draw just the bed sheet")
     ap.add_argument("--no-bed", action="store_true", help="skip the bed sheet")
+    ap.add_argument("--only-tramp", action="store_true", help="skip everything else, draw just the trampoline sheet")
+    ap.add_argument("--no-tramp", action="store_true", help="skip the trampoline sheet")
     ap.add_argument("--only-thought", action="store_true", help="skip everything else, draw just the thought-bubble sheet")
     ap.add_argument("--no-thought", action="store_true", help="skip the thought-bubble sheet")
     ap.add_argument("--only-poop", action="store_true", help="skip everything else, draw just the poop & stink sheet")
@@ -1369,7 +1531,7 @@ def main():
     out_dir = args.out or os.path.join(root, "sprites-v2")
     os.makedirs(out_dir, exist_ok=True)
 
-    if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
+    if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_tramp and not args.only_thought and not args.only_poop:
         for pet in ROSTER:
             sheet = make_sheet(pet)
             path = os.path.join(out_dir, f"{pet['id']}.png")
@@ -1377,40 +1539,46 @@ def main():
             frames = {s: len(POSES.get(s, [{}])) for s in ROW_ORDER}
             print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
+    if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_tramp and not args.only_thought and not args.only_poop:
         sheet = make_crew_sheet()
         path = os.path.join(out_dir, "cleanCrew.png")
         sheet.save(path)
         frames = {s: len(CREW_POSES.get(s, [{}])) for s in CREW_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed and not args.only_thought and not args.only_poop):
+    if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed and not args.only_tramp and not args.only_thought and not args.only_poop):
         sheet = make_xp_sheet()
         path = os.path.join(out_dir, "xpFx.png")
         sheet.save(path)
         frames = {s: len(XP_POSES.get(s, [{}])) for s in XP_ROWS}
         print(f"{path}: {sheet.width}x{sheet.height}  frames/row={frames}")
 
-    if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp and not args.only_thought and not args.only_poop):
+    if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp and not args.only_tramp and not args.only_thought and not args.only_poop):
         sheet = make_bed_sheet()
         path = os.path.join(out_dir, "bed.png")
         sheet.save(path)
         print(f"{path}: {sheet.width}x{sheet.height}  rest row cells={BED_FRAME_COUNT}")
 
-    if not args.no_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
+    if args.only_tramp or (not args.no_tramp and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop):
+        sheet = make_tramp_sheet()
+        path = os.path.join(out_dir, "trampoline.png")
+        sheet.save(path)
+        print(f"{path}: {sheet.width}x{sheet.height}  bounce cells={TRAMP_FRAME_COUNT}")
+
+    if not args.no_items and not args.only_xp and not args.only_bed and not args.only_tramp and not args.only_thought and not args.only_poop:
         sheet = make_item_sheet()
         path = os.path.join(out_dir, "shopItems.png")
         sheet.save(path)
         rows_used = (len(ITEM_ORDER) + GRID_COLS - 1) // GRID_COLS
         print(f"{path}: {sheet.width}x{sheet.height}  icons={ITEM_ORDER}")
 
-    if args.only_thought or (not args.no_thought and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_poop):
+    if args.only_thought or (not args.no_thought and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_tramp and not args.only_poop):
         sheet = make_thought_sheet()
         path = os.path.join(out_dir, "thoughtBubbles.png")
         sheet.save(path)
         print(f"{path}: {sheet.width}x{sheet.height}  rows={THOUGHT_EMOTIONS}  frames/row={THOUGHT_FRAME_COUNT}")
 
-    if args.only_poop or (not args.no_poop and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought):
+    if args.only_poop or (not args.no_poop and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_tramp and not args.only_thought):
         sheet = make_poop_sheet()
         path = os.path.join(out_dir, "poopSheet.png")
         sheet.save(path)
@@ -1439,7 +1607,7 @@ def main():
                 y += strip.height
             return contact
 
-        if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
+        if not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_tramp and not args.only_thought and not args.only_poop:
             for pet in ROSTER:
                 rows = [(state, [render_cell(pet, state, p).resize((CELL, CELL), Image.BOX)
                                   for p in POSES.get(state, [{}])])
@@ -1448,7 +1616,7 @@ def main():
                 contact_strip(rows).save(pvp)
                 print(f"preview: {pvp}")
 
-        if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
+        if not args.no_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_tramp and not args.only_thought and not args.only_poop:
             rows = [(state, [render_crew_cell(p).resize((CELL, CELL), Image.BOX)
                              for p in CREW_POSES.get(state, [{}])])
                     for state in CREW_ROWS]
@@ -1456,21 +1624,35 @@ def main():
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed and not args.only_thought and not args.only_poop):
+        if args.only_xp or (not args.no_xp and not args.only_crew and not args.only_items and not args.only_bed and not args.only_tramp and not args.only_thought and not args.only_poop):
             rows = [("xp pop", [render_xp_cell(p).resize((CELL, CELL), Image.BOX)
                                 for p in XP_POSES["pop"][:GRID_COLS]])]
             pvp = os.path.join(args.preview, "preview_xpFx.png")
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp and not args.only_thought and not args.only_poop):
+        if args.only_bed or (not args.no_bed and not args.only_crew and not args.only_items and not args.only_xp and not args.only_tramp and not args.only_thought and not args.only_poop):
             # One composite per pet: the exact landing spot js/bed-anim.js computes
             for pet in ROSTER:
                 pvp = os.path.join(args.preview, f"preview_scene_{pet['id']}.png")
                 make_bed_scene_preview(pet, pvp)
                 print(f"preview: {pvp}")
 
-        if not args.no_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop:
+        if args.only_tramp or (not args.no_tramp and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought and not args.only_poop):
+            # One labelled strip of the four bounce phases, plus one composite per pet:
+            # the exact landing spot js/trampoline-anim.js computes
+            rows = [("bounce frames", [render_tramp_cell(col).resize((CELL, CELL), Image.BOX)
+                                       for col in range(TRAMP_FRAME_COUNT)])]
+            pvp = os.path.join(args.preview, "preview_trampoline.png")
+            contact_strip(rows).save(pvp)
+            print(f"preview: {pvp}")
+
+            for pet in ROSTER:
+                pvp = os.path.join(args.preview, f"preview_scene_{pet['id']}_tramp.png")
+                make_tramp_scene_preview(pet, pvp)
+                print(f"preview: {pvp}")
+
+        if not args.no_items and not args.only_xp and not args.only_bed and not args.only_tramp and not args.only_thought and not args.only_poop:
             # One labelled strip per shelf row — icons left-to-right in ITEM_ORDER
             rows = [("shelf row %d" % (row + 1),
                      [render_item_cell(item).resize((CELL, CELL), Image.BOX)
@@ -1480,7 +1662,7 @@ def main():
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if args.only_thought or (not args.no_thought and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_poop):
+        if args.only_thought or (not args.no_thought and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_tramp and not args.only_poop):
             # One labelled strip per emotion — its four pop-sequence frames in order
             rows = [(emotion, [render_thought_cell(emotion, col).resize((CELL, CELL), Image.BOX)
                                for col in range(THOUGHT_FRAME_COUNT)])
@@ -1489,7 +1671,7 @@ def main():
             contact_strip(rows).save(pvp)
             print(f"preview: {pvp}")
 
-        if args.only_poop or (not args.no_poop and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_thought):
+        if args.only_poop or (not args.no_poop and not args.only_crew and not args.only_items and not args.only_xp and not args.only_bed and not args.only_tramp and not args.only_thought):
             # Labelled strips for the sheet's two rows, plus a scene composite showing
             # one mess at display scale across the whole wisp loop (frames 0 → 3)
             rows = [

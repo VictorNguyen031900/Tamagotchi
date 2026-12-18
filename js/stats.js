@@ -40,6 +40,7 @@ function updateStats() {
         showStatusMessage("Your pet has passed away... :(", { persist: true });
         cancelCleaningAnimation(); // the mop stops sweeping as life leaves the LCD
         cancelBedSequence();       // a bed mid-show would only outlive its sleeper
+        cancelTrampolineShow();   // a trampoline mid-show would only outlive its bouncer
         clearAllPoops(); // even messes go unclean in the afterlife
         // Update sprite to dead state
         updatePetSprite();

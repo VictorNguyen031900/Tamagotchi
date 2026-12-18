@@ -313,6 +313,32 @@ body {
     animation: bedPopIn 0.3s ease-out;
 }
 
+/* ---------------- Trampoline bounce show (sprite-based) ---------------
+   Built by js/trampoline-anim.js when Play is pressed. The art comes from
+   sprites-v2/trampoline.png and lands on .tramp-sprite inside this overlay
+   box, placed like a mess; the bouncing itself is JS-driven inline transforms
+   (see its header), so nothing here animates. */
+
+.tramp-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 112px;   /* = TRAMP_SHEET.framePx in js/trampoline-anim.js */
+    height: 112px;
+    pointer-events: none;
+    z-index: -1;    /* below the roaming sprite, like .bed-overlay — the pet bounces ON it */
+}
+
+/* The image div js/trampoline-anim.js shows while the show runs (see TRAMP_SHEET there).
+   Frames live on one PNG, so only background-position changes as it squashes. */
+.tramp-overlay .tramp-sprite {
+    position: absolute;
+    inset: 0;
+    width: 112px;
+    height: 112px;
+    background-repeat: no-repeat;
+}
+
 /* ---------------- Sparkles (end of a scrub stroke) ---------------- */
 
 /* Pixel plus-shaped sparkle, launched upward and faded by the CSS variables
